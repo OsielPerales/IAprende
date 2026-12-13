@@ -33,9 +33,39 @@ service cloud.firestore {
     // Teachers manage the single institution; organization/tenant isolation is not implemented.
     match /cursos/{id} { allow read: if isAuth(); allow write: if isMaestroOrAdmin(); }
     match /bloques/{id} { allow read: if isAuth(); allow write: if isMaestroOrAdmin(); }
-    match /grupos/{id} { allow read: if isAuth(); allow write: if isMaestroOrAdmin(); }
-    match /grupo_alumnos/{id} { allow read: if isAuth(); allow write: if isMaestroOrAdmin(); }
-    match /curso_grupos/{id} { allow read: if isAuth(); allow write: if isMaestroOrAdmin(); }
+    function managesGroup(groupId) {
+      return isAdmin() || (isMaestroOrAdmin() && groupId is string
+        && get(/databases/$(database)/documents/grupos/$(groupId)).data.maestro_id == request.auth.uid);
+    }
+    match /grupos/{id} {
+      allow read: if isAuth();
+      allow create: if isAdmin() || (isMaestroOrAdmin() && request.resource.data.maestro_id == request.auth.uid);
+      allow update: if isAdmin() || (managesGroup(id) && request.resource.data.maestro_id == request.auth.uid);
+      allow delete: if managesGroup(id);
+    }
+    match /grupo_alumnos/{id} {
+      allow read: if isAuth();
+      allow create: if managesGroup(request.resource.data.grupo_id)
+        && id == request.resource.data.grupo_id + '_' + request.resource.data.alumno_id;
+      allow update: if managesGroup(resource.data.grupo_id)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fecha_ingreso']);
+      allow delete: if managesGroup(resource.data.grupo_id);
+    }
+    match /curso_grupos/{id} {
+      allow read: if isAuth();
+      allow create: if managesGroup(request.resource.data.grupo_id)
+        && id == request.resource.data.curso_id + '_' + request.resource.data.grupo_id;
+      allow update: if managesGroup(resource.data.grupo_id)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fecha_asignacion']);
+      allow delete: if managesGroup(resource.data.grupo_id);
+    }
+    function canReview(groupId, pupil, block) {
+      let course = get(/databases/$(database)/documents/bloques/$(block)).data.curso_id;
+      let membership = get(/databases/$(database)/documents/grupo_alumnos/$(groupId + '_' + pupil)).data;
+      let assignment = get(/databases/$(database)/documents/curso_grupos/$(course + '_' + groupId)).data;
+      return managesGroup(groupId) && membership.grupo_id == groupId && membership.alumno_id == pupil
+        && assignment.grupo_id == groupId && assignment.curso_id == course;
+    }
     match /respuestas/{id} {
       allow read: if isAuth() && (resource.data.alumno_id == request.auth.uid || isMaestroOrAdmin());
       allow create: if isAuth() && request.resource.data.alumno_id == request.auth.uid
@@ -43,7 +73,9 @@ service cloud.firestore {
         && request.resource.data.bloque_id is string && request.resource.data.respuestas is map
         && request.resource.data.enviado_at is string && request.resource.data.calificacion == null;
       allow update: if isMaestroOrAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['calificacion', 'feedback_maestro'])
+        && (isAdmin() || (request.resource.data.grupo_revision is string
+          && canReview(request.resource.data.grupo_revision, resource.data.alumno_id, resource.data.bloque_id)))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['calificacion', 'feedback_maestro', 'grupo_revision'])
         && (!('feedback_maestro' in request.resource.data) ||
           (request.resource.data.feedback_maestro is string && request.resource.data.feedback_maestro.size() <= 2000))
         && (request.resource.data.calificacion == null ||
@@ -51,7 +83,7 @@ service cloud.firestore {
       allow delete: if false;
     }
     match /alumno_analytics/{alumnoId} {
-      allow read: if isAuth() && (request.auth.uid == alumnoId || isMaestroOrAdmin());
+      allow read: if isAuth() && (request.auth.uid == alumnoId || isAdmin());
       allow write: if false;
     }
     match /notificaciones/{id} {
@@ -81,7 +113,7 @@ service cloud.firestore {
         && id == request.resource.data.grupo_id + '_' + request.auth.uid;
       allow update: if isAuth() && request.resource.data.alumno_id == resource.data.alumno_id
         && request.resource.data.grupo_id == resource.data.grupo_id && (
-          (isMaestroOrAdmin() && request.resource.data.estado in ['aprobada', 'rechazada']
+          (managesGroup(resource.data.grupo_id) && request.resource.data.estado in ['aprobada', 'rechazada']
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'updated_at'])) ||
           (resource.data.alumno_id == request.auth.uid && resource.data.estado == 'rechazada'
             && request.resource.data.estado == 'pendiente'

@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
-  verifyIdToken: vi.fn(), profile: vi.fn(), runTransaction: vi.fn(),
+  lookup: vi.fn(), where: vi.fn(), verifyIdToken: vi.fn(), profile: vi.fn(), runTransaction: vi.fn(),
   autoGrade: vi.fn(), course: vi.fn(), query: vi.fn(), gaps: vi.fn(), path: vi.fn(), translate: vi.fn(), evaluate: vi.fn(), execute: vi.fn(),
   createMcp: vi.fn(),
 }))
 vi.mock('../functions/src/firebaseAdmin.js', () => ({ auth: { verifyIdToken: mocks.verifyIdToken }, db: {
-  collection: () => ({ doc: () => ({ get: mocks.profile }) }), runTransaction: mocks.runTransaction,
+  collection: (name: string) => ({ doc: (id: string) => ({ get: name === "usuarios" ? mocks.profile : () => mocks.lookup(name, id) }), where: (...args: unknown[]) => ({ get: () => mocks.where(name, ...args) }) }), runTransaction: mocks.runTransaction,
 } }))
 vi.mock('firebase-functions/v2/https', () => ({ onRequest: (_opts: unknown, work: unknown) => work }))
 vi.mock('firebase-functions/v2/scheduler', () => ({ onSchedule: (_opts: unknown, work: unknown) => work }))
@@ -125,4 +125,45 @@ it('quotas enforce minute/day caps and reset at correct boundaries', () => {
   expect(() => nextQuota({ ...first, dayCount: 200 }, now + 60000)).toThrow(HttpError)
   expect(nextQuota({ ...first, minuteCount: 20 }, now + 60000).minuteCount).toBe(1)
   expect(nextQuota({ ...first, dayCount: 200 }, now + 86400000).dayCount).toBe(1)
+})
+
+describe('teaching permissions before quota and inference', () => {
+  beforeEach(() => {
+    mocks.profile.mockResolvedValue({ exists: true, data: () => ({ rol: 'maestro' }) })
+    mocks.lookup.mockImplementation((name, id) => ({ data: () =>
+      name === 'respuestas' && id === 'r' ? { alumno_id: 'a', bloque_id: 'b' }
+      : name === 'bloques' && id === 'b' ? { curso_id: 'c' } : undefined }))
+    mocks.where.mockImplementation((name, field, op, value) => {
+      const rows = [
+        { id: 'g', maestro_id: 'u' }, { id: 'h', maestro_id: 'other' },
+        { id: 'j', maestro_id: 'u' },
+      ]
+      const data = name === 'grupos' ? rows : name === 'grupo_alumnos'
+        ? [{ alumno_id: 'a', grupo_id: 'g' }, { alumno_id: 'a', grupo_id: 'h' }]
+        : [{ curso_id: 'c', grupo_id: 'g' }, { curso_id: 'd', grupo_id: 'h' }, { curso_id: 'd', grupo_id: 'j' }]
+      return { docs: data.filter((r: any) => op === '==' && r[field] === value)
+        .map((r: any) => ({ id: r.id, data: () => r })) }
+    })
+  })
+  const path = { ...validBodies.getPersonalizedLearningPathFn as object, alumnoId: 'a' }
+  it('permits a shared pupil in the matching class', async () => {
+    expect((await call(api.autoGradeRespuestaFn, { respuestaId: 'r' }, 'ok')).statusCode).toBe(200)
+    expect((await call(api.getPersonalizedLearningPathFn, path, 'ok')).statusCode).toBe(200)
+    expect(mocks.runTransaction).toHaveBeenCalledTimes(2)
+    expect(mocks.autoGrade).toHaveBeenCalledOnce()
+    expect(mocks.path).toHaveBeenCalledOnce()
+  })
+  it('denies a course taught in a different group, a missing entry and a global report', async () => {
+    expect((await call(api.getPersonalizedLearningPathFn, { ...path, cursoId: 'd' }, 'ok')).statusCode).toBe(403)
+    expect((await call(api.detectKnowledgeGapsFn, { alumnoId: 'a' }, 'ok')).statusCode).toBe(403)
+    expect((await call(api.autoGradeRespuestaFn, { respuestaId: 'missing' }, 'ok')).statusCode).toBe(403)
+    mocks.lookup.mockImplementation((name) => ({ data: () => name === 'respuestas'
+      ? { alumno_id: 'a', bloque_id: 'b' } : { curso_id: 'd' } }))
+    expect((await call(api.autoGradeRespuestaFn, { respuestaId: 'r', cursoId: 'c' }, 'ok')).statusCode).toBe(403)
+    for (const fn of [mocks.runTransaction, mocks.gaps, mocks.path, mocks.autoGrade]) expect(fn).not.toHaveBeenCalled()
+  })
+  it('preserves admin access to personal reports', async () => {
+    mocks.profile.mockResolvedValue({ exists: true, data: () => ({ rol: 'admin' }) })
+    expect((await call(api.detectKnowledgeGapsFn, { alumnoId: 'a' }, 'ok')).statusCode).toBe(200)
+  })
 })

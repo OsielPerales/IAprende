@@ -20,15 +20,23 @@
 
 | Comprobación | Resultado local |
 | --- | --- |
-| npm run check | 50 pruebas y compilación de web, Functions y MCP |
-| Firestore en emulador con tests/firestore.rules.test.mjs | 11 pruebas aprobadas |
+| npm run check | 53 pruebas y compilación de web, Functions y MCP |
+| Firestore en emulador con tests/firestore.rules.test.mjs | 17 pruebas aprobadas |
 | npm run build:review y npm run test:mobile | Compilación y recorrido Chromium con tres perfiles, vista docente a 360, 390, 768 y 1440 px |
 | node scripts/validate-curso-ia-v3.mjs | 33 bloques, 14 tipos y 135 minutos |
 
 El recorrido de revisión usa datos simulados. Las pruebas de IA usan respuestas controladas. Se repitió npm run check con Node 22.24.0 y Node 24.24.0. Vite advierte sobre archivos de más de 500 kB tras la minificación.
 
+## Permisos docentes y compatibilidad
+
+Las sugerencias y recomendaciones para terceros verifican la relación docente, alumno y curso antes de descontar cuota. El informe global queda reservado al titular y al administrador. El navegador envía `grupo_revision` al confirmar la calificación. Firestore comprueba los vínculos vigentes. Las entregas antiguas reciben ese campo al revisarlas.
+
+Antes del despliegue, ejecutar `node scripts/check-teaching-links.mjs ID_DEL_PROYECTO` con credenciales de lectura del entorno correspondiente. La consulta lee todas las inscripciones y asignaciones, por lo que genera lecturas facturables fuera del emulador. Imprime conteos sin nombres ni identificadores. Si detecta campos incompletos o identificadores distintos de `grupoId_alumnoId` y `cursoId_grupoId`, termina con error. Revisar esos registros antes de activar las reglas. El script no modifica datos ni verifica la existencia de los documentos referenciados.
+
+Validar primero en staging. Coordinar la actualización web y las reglas porque la interfaz anterior carece de grupo de revisión y no podrá guardar la primera nota. Comprobar el flujo de aprobación, la calificación y la revocación de permisos tras una baja. La comprobación local utilizó el emulador y datos sintéticos.
+
 ## Próximos pasos antes de uso con datos reales
 
-1. Para restringir el acceso por docente, definir la pertenencia verificable de cada entrega, migrar las existentes, acotar las consultas del cliente y verificar permisos en reglas y funciones. Probar dos docentes con grupos distintos y un alumno compartido.
+1. Restringir también la lectura de entregas y solicitudes. Migrar los registros y sustituir las consultas institucionales por consultas acotadas antes de endurecer las reglas de lectura. Definir quién autoriza nuevas asignaciones y matrículas si se requiere separación entre instituciones.
 2. Validar en staging con dos sesiones, autenticación real y un proveedor de IA configurado. Medir tiempos, costos y calidad frente a una rúbrica docente. Comprobar que los reintentos del resumen no duplican notificaciones.
 3. Repetir en teléfono físico con conexión intermitente. Medir la carga inicial y separar las rutas más pesadas antes de publicar.

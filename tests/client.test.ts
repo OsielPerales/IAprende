@@ -28,6 +28,7 @@ it('pupil listeners query personal data, read personal analytics doc and clear c
 })
 it('staff keeps institution grade queries, while notifications remain personal', () => {
   const stop = useStore.getState().initStoreListeners({ id: 't', rol: 'maestro' })
+  expect(fake.listeners.some(l => l.source.name === 'alumno_analytics')).toBe(false)
   expect(fake.listeners.find(l => l.source.name === 'respuestas').source.filter).toBeUndefined()
   expect(fake.listeners.find(l => l.source.name === 'notificaciones').source.filter.value).toBe('t')
   stop()

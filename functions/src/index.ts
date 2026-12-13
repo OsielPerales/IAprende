@@ -11,13 +11,16 @@ import { translateBlock, type SimplifyLevel } from './ai/contentTranslation.js'
 import { executePrompt, evaluatePrompt } from './ai/promptSimulator.js'
 import { runDailyDigest } from './scheduled/dailyDigest.js'
 import { handleMcpHttp } from './mcp/mcpHttpFunction.js'
-import { protectedPost, requireStaff, requireSelfOrStaff, instructorId, text, documentId, number, HttpError } from './security/http.js'
+import { protectedPost, requireStaff, requireAdmin, instructorId, text, documentId, number, HttpError } from './security/http.js'
+
+import { requireGradingAccess, requireTeachingAccess } from './security/teaching.js'
 
 const options = { timeoutSeconds: 60, secrets: ['ANTHROPIC_API_KEY'], maxInstances: 5 }
 export const aiProxy = onRequest(options, handleAiProxy)
 export const autoGradeRespuestaFn = onRequest(options, protectedPost(async (body, who, spend) => {
   requireStaff(who)
   const id = documentId(body, 'respuestaId'), rubric = text(body, 'rubric', 4000, true)
+  await requireGradingAccess(who, id)
   await spend()
   return autoGradeRespuesta(id, rubric)
 }))
@@ -36,14 +39,14 @@ export const queryClassDataFn = onRequest(options, protectedPost(async (body, wh
 }))
 export const detectKnowledgeGapsFn = onRequest(options, protectedPost(async (body, who, spend) => {
   const id = documentId(body, 'alumnoId')
-  requireSelfOrStaff(who, id)
+  if (who.uid !== id) requireAdmin(who)
   await spend()
   return detectKnowledgeGaps(id)
 }))
 export const getPersonalizedLearningPathFn = onRequest(options, protectedPost(async (body, who, spend) => {
   const id = documentId(body, 'alumnoId'), curso = documentId(body, 'cursoId')
-  requireSelfOrStaff(who, id)
   const score = number(body, 'recentScore', 0, 100), course = text(body, 'courseTitle', 500), quiz = text(body, 'quizTitle', 500)
+  await requireTeachingAccess(who, id, curso)
   await spend()
   return getPersonalizedLearningPath(id, curso, score, course, quiz)
 }))

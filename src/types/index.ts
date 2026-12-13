@@ -94,6 +94,7 @@ export interface CuestionarioRespuesta {
     alumno_id: string
     respuestas: Record<string, unknown>
     calificacion: number | null
+    grupo_revision?: string
     feedback_maestro?: string
     enviado_at: string
 }

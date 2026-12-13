@@ -25,9 +25,6 @@ export function requireStaff(identity: Identity) {
 export function requireAdmin(identity: Identity) {
   if (identity.role !== 'admin') throw new HttpError(403, 'Se requiere administrador.')
 }
-export function requireSelfOrStaff(identity: Identity, uid: string) {
-  if (identity.uid !== uid) requireStaff(identity)
-}
 export function instructorId(identity: Identity, requested?: unknown): string {
   requireStaff(identity)
   if (requested !== undefined) documentId({ maestroId: requested }, 'maestroId')

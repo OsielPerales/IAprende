@@ -18,7 +18,7 @@ export function GradebookMaestro() {
     const [saveError, setSaveError] = useState('')
     const [aiFeedback, setAiFeedback] = useState<Record<string, string>>({}) // rid → feedback
 
-    const saveGrade = async (id: string) => {
+    const saveGrade = async (id: string, groupId: string) => {
         if (!editingGrade || saving) return
         const value = Number(editingGrade.value)
         if (!editingGrade.value.trim() || !Number.isFinite(value) || value < 0 || value > 100) {
@@ -28,7 +28,7 @@ export function GradebookMaestro() {
         setSaving(true)
         setSaveError('')
         try {
-            await updateRespuesta(id, { calificacion: value, feedback_maestro: (aiFeedback[id] ?? '').trim() })
+            await updateRespuesta(id, { grupo_revision: groupId, calificacion: value, feedback_maestro: (aiFeedback[id] ?? '').trim() })
             setEditingGrade(null)
         } catch {
             setSaveError('No se pudo guardar. Vuelve a intentarlo.')
@@ -238,7 +238,7 @@ export function GradebookMaestro() {
                                                                                             <button
                                                                                                 aria-label="Confirmar nota y comentario"
                                                                                                 disabled={saving}
-                                                                                                onClick={() => saveGrade(resp.id)}
+                                                                                                onClick={() => saveGrade(resp.id, grupo.id)}
                                                                                                 className="p-1 text-green-500 hover:text-green-700"
                                                                                             >
                                                                                                 <Save className="w-3.5 h-3.5" />

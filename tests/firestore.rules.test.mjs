@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { after, before, beforeEach, test } from 'node:test'
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
-import { doc, setDoc, updateDoc, getDoc, getDocs, collection, query, where } from 'firebase/firestore'
+import { doc, deleteDoc, writeBatch, setDoc, updateDoc, getDoc, getDocs, collection, query, where } from 'firebase/firestore'
 if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Use npm run test:rules; production is never a test target.')
 let env
 const profile = (id, rol = 'alumno') => ({ id, rol, email: `${id}@example.test`, nombre: id, apellido: '', created_at: '2026-10-30' })
@@ -11,8 +11,10 @@ after(async () => { await env?.cleanup() })
 beforeEach(async () => {
   await env.clearFirestore()
   await env.withSecurityRulesDisabled(async ctx => {
-    for (const [id, role] of [['a', 'alumno'], ['b', 'alumno'], ['t', 'maestro'], ['admin', 'admin']]) await setDoc(doc(ctx.firestore(), 'usuarios', id), profile(id, role))
+    for (const [id, role] of [['a', 'alumno'], ['b', 'alumno'], ['t', 'maestro'], ['other', 'maestro'], ['admin', 'admin']]) await setDoc(doc(ctx.firestore(), 'usuarios', id), profile(id, role))
     await setDoc(doc(ctx.firestore(), 'notificaciones', 'n'), { destinatario_id: 'a', leida: false, cuerpo: 'Privado' })
+    await setDoc(doc(ctx.firestore(), 'grupos', 'g'), { maestro_id: 't' })
+    await setDoc(doc(ctx.firestore(), 'bloques', 'b'), { curso_id: 'c' })
     await setDoc(doc(ctx.firestore(), 'respuestas', 'r'), { alumno_id: 'a', calificacion: null, respuestas: {}, bloque_id: 'b', enviado_at: '2026-10-30' })
     await setDoc(doc(ctx.firestore(), 'alumno_analytics', 'a'), { summary: 'Privado' })
   })
@@ -51,13 +53,19 @@ test('analytics and AI quotas cannot be written from the client', async () => {
   await assertFails(setDoc(doc(user('admin'), 'alumno_analytics', 'a'), { summary: 'forged' }))
   await assertFails(setDoc(doc(user('a'), 'ai_usage', 'a'), { dayCount: 0 }))
 })
+async function setupClass() {
+  const teacher = user('t')
+  await setDoc(doc(teacher, 'grupo_alumnos', 'g_a'), { grupo_id: 'g', alumno_id: 'a' })
+  await setDoc(doc(teacher, 'curso_grupos', 'c_g'), { grupo_id: 'g', curso_id: 'c' })
+}
 test('pupil cannot self-grade or impersonate another author', async () => {
+  await setupClass()
   const db = user('a'), base = { alumno_id: 'a', bloque_id: 'b', respuestas: {}, calificacion: null, enviado_at: '2026' }
   await assertSucceeds(setDoc(doc(db, 'respuestas', 'new'), base))
   await assertFails(setDoc(doc(db, 'respuestas', 'forged'), { ...base, calificacion: 100 }))
   await assertFails(setDoc(doc(db, 'respuestas', 'forged'), { ...base, alumno_id: 'b' }))
   await assertFails(updateDoc(doc(db, 'respuestas', 'r'), { calificacion: 100 }))
-  await assertSucceeds(updateDoc(doc(user('t'), 'respuestas', 'r'), { calificacion: 80, feedback_maestro: 'Bien' }))
+  await assertSucceeds(updateDoc(doc(user('t'), 'respuestas', 'r'), { grupo_revision: 'g', calificacion: 80, feedback_maestro: 'Bien' }))
   await assertFails(updateDoc(doc(user('t'), 'respuestas', 'r'), { calificacion: 101 }))
 })
 test('progress ownership and course are immutable', async () => {
@@ -91,9 +99,88 @@ test('anonymous and signed-out clients cannot read data', async () => {
   await assertFails(getDocs(collection(db, 'cursos')))
 })
 test('only staff may add feedback and it must be a string of up to 2000 characters', async () => {
+  await setupClass()
   const response = doc(user('t'), 'respuestas', 'r')
   await assertFails(updateDoc(doc(user('a'), 'respuestas', 'r'), { feedback_maestro: 'Bien' }))
-  await assertFails(updateDoc(response, { feedback_maestro: { text: 'Bien' } }))
-  await assertFails(updateDoc(response, { feedback_maestro: 'a'.repeat(2001) }))
-  await assertSucceeds(updateDoc(response, { feedback_maestro: 'a'.repeat(2000) }))
+  await assertFails(updateDoc(response, { grupo_revision: 'g', feedback_maestro: { text: 'Bien' } }))
+  await assertFails(updateDoc(response, { grupo_revision: 'g', feedback_maestro: 'a'.repeat(2001) }))
+  await assertSucceeds(updateDoc(response, { grupo_revision: 'g', feedback_maestro: 'a'.repeat(2000) }))
+})
+
+test('personal analytics are private even when the instructor teaches the pupil', async () => {
+  await assertFails(getDoc(doc(user('t'), 'alumno_analytics', 'a')))
+  await assertFails(getDocs(collection(user('t'), 'alumno_analytics')))
+  await assertSucceeds(getDoc(doc(user('admin'), 'alumno_analytics', 'a')))
+})
+test('teachers manage their own groups and only admins can transfer them', async () => {
+  const owner = user('t'), other = user('other')
+  await assertSucceeds(setDoc(doc(owner, 'grupos', 'new'), { maestro_id: 't' }))
+  await assertFails(setDoc(doc(owner, 'grupos', 'invalid'), { maestro_id: 'other' }))
+  await assertFails(updateDoc(doc(other, 'grupos', 'g'), { maestro_id: 'other' }))
+  await assertFails(updateDoc(doc(owner, 'grupos', 'g'), { maestro_id: 'other' }))
+  await assertFails(deleteDoc(doc(other, 'grupos', 'g')))
+  await assertSucceeds(updateDoc(doc(user('admin'), 'grupos', 'g'), { maestro_id: 'other' }))
+  await assertFails(updateDoc(doc(owner, 'grupos', 'g'), { nombre: 'Anterior' }))
+  await assertSucceeds(updateDoc(doc(other, 'grupos', 'g'), { nombre: 'Nuevo' }))
+})
+test('enrolment, course assignment and batch removal follow group ownership', async () => {
+  const owner = user('t'), other = user('other')
+  const batch = writeBatch(owner)
+  for (const [name, id, data] of [
+    ['grupo_alumnos', 'g_a', { grupo_id: 'g', alumno_id: 'a' }],
+    ['curso_grupos', 'c_g', { grupo_id: 'g', curso_id: 'c' }],
+  ]) {
+    const ref = doc(owner, name, id)
+    await assertFails(setDoc(doc(other, name, id), data))
+    await assertFails(setDoc(doc(owner, name, 'invalid'), data))
+    await assertSucceeds(setDoc(ref, data))
+    await assertFails(updateDoc(ref, { grupo_id: 'h' }))
+    await assertFails(deleteDoc(doc(other, name, id)))
+    batch.delete(ref)
+  }
+  batch.delete(doc(owner, 'grupos', 'g'))
+  await assertSucceeds(batch.commit())
+})
+test('a different instructor cannot approve the request', async () => {
+  await assertSucceeds(setDoc(doc(user('a'), 'solicitudes_inscripcion', 'g_a'),
+    { grupo_id: 'g', alumno_id: 'a', estado: 'pendiente' }))
+  await assertFails(updateDoc(doc(user('other'), 'solicitudes_inscripcion', 'g_a'), { estado: 'aprobada' }))
+  const owner = user('t'), batch = writeBatch(owner)
+  batch.update(doc(owner, 'solicitudes_inscripcion', 'g_a'), { estado: 'aprobada' })
+  batch.set(doc(owner, 'grupo_alumnos', 'g_a'), { grupo_id: 'g', alumno_id: 'a' })
+  await assertSucceeds(batch.commit())
+})
+test('grading checks the current owner, pupil and course together on each write', async () => {
+  const teacher = user('t'), other = user('other')
+  const response = doc(teacher, 'respuestas', 'r')
+  const review = { calificacion: 83, grupo_revision: 'g' }
+  await setupClass()
+  await assertFails(updateDoc(response, { calificacion: 83 }))
+  await assertFails(updateDoc(doc(other, 'respuestas', 'r'), review))
+  await assertSucceeds(updateDoc(response, review))
+  await assertFails(updateDoc(doc(other, 'respuestas', 'r'), { feedback_maestro: 'Cambio' }))
+  await assertSucceeds(deleteDoc(doc(teacher, 'curso_grupos', 'c_g')))
+  await assertFails(updateDoc(response, { calificacion: 90 }))
+  await assertSucceeds(setDoc(doc(teacher, 'curso_grupos', 'c_g'), { curso_id: 'c', grupo_id: 'g' }))
+  await assertSucceeds(deleteDoc(doc(teacher, 'grupo_alumnos', 'g_a')))
+  await assertFails(updateDoc(response, { calificacion: 91 }))
+  await assertSucceeds(updateDoc(doc(user('admin'), 'respuestas', 'r'), { calificacion: 92 }))
+})
+
+test('read-only preflight counts legacy and incomplete references without printing identities', async () => {
+  const { initializeApp, deleteApp } = await import('firebase-admin/app')
+  const { getFirestore } = await import('firebase-admin/firestore')
+  const { inspectLinks } = await import('../scripts/check-teaching-links.mjs')
+  const app = initializeApp({ projectId: 'demo-iaprende' }, 'check-links')
+  try {
+    const db = getFirestore(app)
+    await setupClass()
+    await db.collection('grupo_alumnos').doc('legacy').set({ grupo_id: 'g', alumno_id: 'b' })
+    await db.collection('curso_grupos').doc('incomplete').set({ grupo_id: 'g' })
+    const { deepStrictEqual } = await import('node:assert/strict')
+    deepStrictEqual(await inspectLinks(db), {
+      grupo_alumnos: { total: 2, malformed: 0, nonCanonical: 1 },
+      curso_grupos: { total: 2, malformed: 1, nonCanonical: 0 },
+    })
+  } finally { await deleteApp(app) }
 })

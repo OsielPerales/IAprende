@@ -49,8 +49,7 @@ interface StoreState {
 
     // Respuestas
     submitRespuesta: (r: Omit<CuestionarioRespuesta, 'id' | 'enviado_at'>) => Promise<void>
-    calificarRespuesta: (id: string, cal: number) => Promise<void>
-    updateRespuesta: (id: string, data: Partial<CuestionarioRespuesta>) => Promise<void>
+    updateRespuesta: (id: string, data: Required<Pick<CuestionarioRespuesta, 'calificacion' | 'feedback_maestro' | 'grupo_revision'>>) => Promise<void>
 
     // Usuarios
     updateUsuario: (id: string, data: Partial<AppUser>) => Promise<void>
@@ -118,7 +117,7 @@ export const useStore = create<StoreState>((set, get) => ({
             unsubs.push(onSnapshot(doc(db, 'alumno_analytics', user.id), snap => {
                 set({ alumnoAnalyticsMap: snap.exists() ? { [user.id]: snap.data() as AlumnoAnalytics } : {} })
             }))
-        } else {
+        } else if (user.rol === 'admin') {
             unsubs.push(onSnapshot(collection(db, 'alumno_analytics'), snap => {
                 const map: Record<string, AlumnoAnalytics> = {}
                 snap.docs.forEach(d => { map[d.id] = d.data() as AlumnoAnalytics })
@@ -164,6 +163,9 @@ export const useStore = create<StoreState>((set, get) => ({
             .forEach((ga) => {
                 batch.delete(doc(db, 'grupo_alumnos', `${id}_${ga.alumno_id}`))
             })
+        s.cursoGrupos.filter(cg => cg.grupo_id === id).forEach(cg => {
+            batch.delete(doc(db, 'curso_grupos', `${cg.curso_id}_${id}`))
+        })
         await batch.commit()
     },
     addAlumnoToGrupo: async (grupoId, alumnoId) => {
@@ -257,9 +259,6 @@ export const useStore = create<StoreState>((set, get) => ({
     // ── Respuestas ──
     submitRespuesta: async (r) => {
         await setDoc(doc(db, 'respuestas', JSON.stringify([r.alumno_id, r.bloque_id])), { ...r, enviado_at: new Date().toISOString() })
-    },
-    calificarRespuesta: async (id, cal) => {
-        await updateDoc(doc(db, 'respuestas', id), { calificacion: cal })
     },
     updateRespuesta: async (id, data) => {
         await updateDoc(doc(db, 'respuestas', id), data)
