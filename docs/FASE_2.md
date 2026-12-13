@@ -20,7 +20,7 @@
 
 | Comprobación | Resultado local |
 | --- | --- |
-| npm run check | 62 pruebas y compilación de web, Functions y MCP |
+| npm run check | 66 pruebas y compilación de web, Functions y MCP |
 | Firestore en emulador con tests/firestore.rules.test.mjs | 18 pruebas aprobadas |
 | npm run build:review y npm run test:mobile | Compilación y recorrido Chromium con tres perfiles, vista docente a 360, 390, 768 y 1440 px |
 | node scripts/validate-curso-ia-v3.mjs | 33 bloques, 14 tipos y 135 minutos |
@@ -59,3 +59,15 @@ El servidor decide la familia. Sin variables adicionales se mantienen Sonnet par
 - Solo un administrador puede leer una fecha. El cliente no puede listar ni modificar la colección. Los contadores excluyen textos, nombres e identificadores de alumnos. El registro añade una escritura por ejecución y puede perder eventos si Firestore falla.
 - Los fallos del panel corresponden al proveedor, respuestas vacías o truncadas. La validación pedagógica y las escrituras posteriores están fuera de esta medición. Los tokens informados no equivalen a una factura. Quedan pendientes presupuestos monetarios, segmentación por institución y pruebas de carga reales.
 - Publicar las reglas y las funciones junto con la interfaz en staging antes de verificar el consumo con una cuenta administradora y un proveedor conectado.
+
+## Memoria académica y tutor
+
+El inicio del alumno calcula el avance de cada curso activo con los bloques vigentes, el progreso del titular y sus entregas. Consulta un documento de progreso por curso al abrir el panel. El botón Continuar lleva al primer bloque pendiente en orden. Abrir curso conserva la posición local cuando existe. Si falta, el visor busca el primer pendiente. El último bloque se puede marcar como visto.
+
+Cada cuestionario requiere una entrega para contar como recorrido. Si hay varias, se usa la más reciente por fecha de envío. Una entrega pendiente de revisión se muestra aparte y no reduce el promedio. El promedio general pondera por igual las evaluaciones calificadas de los cursos activos. Las actividades vistas no demuestran por sí solas dominio académico.
+
+El tutor usa la lección y hasta dos intercambios previos de la conversación actual. El historial se reinicia al cambiar de bloque, cuenta o curso, o al cambiar la opción de compartir avance. Cerrar y volver a abrir el panel dentro del mismo bloque conserva el hilo. La aplicación no escribe el chat en el expediente.
+
+Compartir avance está desactivado inicialmente. Al activarlo, el alumno ve el resumen que se adjunta a su siguiente pregunta. Incluye conteos y una pauta didáctica. Los intervalos iniciales son menos de 70 para explicación guiada, 70 a 89 para práctica y 90 o más para un reto. Sin notas se pide explorar conocimientos previos. Son criterios de orientación y no afectan la calificación. El resumen excluye identificadores, notas exactas, comentarios y respuestas de evaluaciones. El texto que escribe el usuario en el chat sí se envía en modo conectado.
+
+En la revisión móvil, avanzar dos bloques, volver al anterior y abrir el inicio. Con la entrega de ejemplo aparecen tres bloques completados. Continuar debe abrir el tercero, que es el primero pendiente. Abrir el tutor, activar el resumen, enviar una pregunta y desactivar la opción para limpiar el hilo. El modo de revisión simula las respuestas. Queda pendiente comprobar la sincronización entre dos dispositivos conectados al mismo proyecto.

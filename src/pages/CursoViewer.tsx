@@ -1,7 +1,8 @@
+import { courseMemory, tutorSummary } from '../lib/learningMemory'
 import { grade } from '../lib/grade'
 import { authenticatedFetch } from '../lib/http'
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore'
 import { useAuth } from '../context/AuthContext'
 import { CheckCircle2, ChevronLeft, ChevronRight, ArrowRight, Code2, Type, Languages, Loader2 } from 'lucide-react'
@@ -98,16 +99,9 @@ export function CursoViewer({ cursoId }: { cursoId: string }) {
     const [warning, setWarning] = useState('')
     const [currentIndex, setCurrentIndex] = useState(0)
     const resumeKey = JSON.stringify(['iaprende', user?.id, cursoId])
+    const [params, setParams] = useSearchParams()
     const [restored, setRestored] = useState(false)
-    useEffect(() => {
-        const list = bloques.filter(b => b.curso_id === cursoId)
-        if (!list.length) return
-        if (!restored) {
-            const index = list.findIndex(b => b.id === localStorage.getItem(resumeKey))
-            setCurrentIndex(Math.max(0, index))
-            setRestored(true)
-        } else if (list[currentIndex]) localStorage.setItem(resumeKey, list[currentIndex].id)
-    }, [bloques, cursoId, currentIndex, restored, resumeKey])
+    const [progressError, setProgressError] = useState(false)
     const [completedBlocks, setCompletedBlocks] = useState<Set<string>>(new Set())
     const [quizAnswers, setQuizAnswers] = useState<Record<string, Record<string, number | string>>>({})
     const [progreso, setProgreso] = useState<ProgresoAlumno | null>(null)
@@ -128,28 +122,53 @@ export function CursoViewer({ cursoId }: { cursoId: string }) {
     // Load student progress
     useEffect(() => {
         if (!user || !cursoId) return
+        let active = true
         loadProgresoAlumno(user.id, cursoId).then(p => {
-            const loaded = p ?? DEFAULT_PROGRESO(user.id, cursoId)
+            if (!active) return
+            const loaded = { ...DEFAULT_PROGRESO(user.id, cursoId), ...p }
             setProgreso(loaded)
-            if (loaded.bloques_completados.length > 0) {
-                setCompletedBlocks(new Set(loaded.bloques_completados))
+            setCompletedBlocks(new Set(Array.isArray(loaded.bloques_completados) ? loaded.bloques_completados : []))
+        }).catch(() => { if (active) setProgressError(true) })
+        return () => { active = false }
+    }, [user?.id, cursoId, loadProgresoAlumno])
+
+    const memory = courseMemory(user?.id ?? '', cursoId, bloques, respuestas, [...completedBlocks])
+    const cursoBloques = bloques.filter(b => b.curso_id === cursoId).sort((a, b) => a.orden - b.orden)
+    useEffect(() => {
+        if (!cursoBloques.length || (!progreso && !progressError)) return
+        if (!restored) {
+            const requested = params.get('paso')
+            const saved = localStorage.getItem(resumeKey)
+            const index = cursoBloques.findIndex(b => b.id === (requested === memory.next?.id ? requested : saved))
+            const fallback = cursoBloques.findIndex(b => b.id === memory.next?.id)
+            setCurrentIndex(index >= 0 ? index : Math.max(0, fallback))
+            setRestored(true)
+            if (requested) {
+                const clean = new URLSearchParams(params)
+                clean.delete('paso')
+                setParams(clean, { replace: true })
             }
-        })
-    }, [user?.id, cursoId])
+        } else if (cursoBloques[currentIndex]) localStorage.setItem(resumeKey, cursoBloques[currentIndex].id)
+    }, [bloques, progreso, progressError, restored, currentIndex, resumeKey, params, memory.next?.id])
 
     const handleProgresoUpdate = async (field: keyof ProgresoAlumno, value: unknown) => {
         if (!user) return
-        const base = progreso ?? DEFAULT_PROGRESO(user.id, cursoId)
-        const updated: ProgresoAlumno = { ...base, [field]: value, updated_at: new Date().toISOString() }
-        setProgreso(updated)
-        await upsertProgresoAlumno(updated)
+        if (!progreso || ['userId', 'cursoId', 'updated_at'].includes(field)) return
+        const patch = { [field]: value, userId: user.id, cursoId }
+        setProgreso(prev => prev ? { ...prev, ...patch } : prev)
+        try {
+            await upsertProgresoAlumno(patch)
+        } catch {
+            setWarning('No se pudo sincronizar el avance. Revisa tu conexión y vuelve a intentarlo.')
+        }
     }
 
     const curso = cursos.find((c) => c.id === cursoId)
-    const cursoBloques = bloques.filter((b) => b.curso_id === cursoId).sort((a, b) => a.orden - b.orden)
 
     if (!curso) return <div className="text-graphite/40 font-mono text-sm">Curso no encontrado</div>
 
+    if (progressError) return <div role="alert">No se pudo cargar tu avance. <button className="btn-secondary" onClick={() => window.location.reload()}>Reintentar</button></div>
+    if (!restored && cursoBloques.length > 0) return <p role="status">Recuperando tu avance…</p>
     const currentBlock = cursoBloques[currentIndex]
     const isCompleted = currentBlock ? completedBlocks.has(currentBlock.id) : false
 
@@ -216,10 +235,10 @@ export function CursoViewer({ cursoId }: { cursoId: string }) {
                     {cursoBloques.map((b, i) => (
                         <button
                             key={b.id}
-                            onClick={() => { if (i <= currentIndex || completedBlocks.has(b.id)) setCurrentIndex(i) }}
-                            disabled={i > currentIndex && !completedBlocks.has(b.id)}
+                            onClick={() => { if (i <= currentIndex || memory.completed.has(b.id)) setCurrentIndex(i) }}
+                            disabled={i > currentIndex && !memory.completed.has(b.id)}
                             className={`flex-1 h-2 rounded-full transition-all ${i === currentIndex ? 'bg-orange'
-                                    : completedBlocks.has(b.id) ? 'bg-green-400'
+                                    : memory.completed.has(b.id) ? 'bg-green-400'
                                         : i < currentIndex ? 'bg-cobalt/30'
                                             : 'bg-graphite/10'
                                 }`}
@@ -263,8 +282,8 @@ export function CursoViewer({ cursoId }: { cursoId: string }) {
                     <span className="hidden sm:inline">Anterior</span>
                 </button>
 
-                {currentBlock && !autoCompleteTypes.has(currentBlock.tipo) && currentBlock.tipo !== 'cuestionario' && !isCompleted && (
-                    <button onClick={markComplete} className="btn-ghost text-sm text-green-600 gap-1">
+                {currentBlock && (!autoCompleteTypes.has(currentBlock.tipo) || currentIndex === cursoBloques.length - 1) && currentBlock.tipo !== 'cuestionario' && !isCompleted && (
+                    <button aria-label="Marcar como visto" onClick={markComplete} className="btn-ghost text-sm text-green-600 gap-1">
                         <CheckCircle2 className="w-4 h-4" />
                         <span className="hidden sm:inline">Marcar como visto</span>
                     </button>
@@ -290,7 +309,11 @@ export function CursoViewer({ cursoId }: { cursoId: string }) {
             {/* AI Tutor — only for text blocks */}
             {currentBlock && (currentBlock.tipo === 'texto' || currentBlock.tipo === 'simulador') && (
                 <TutorWidget
-                    blockContent={(currentBlock.contenido as any)?.html ?? JSON.stringify(currentBlock.contenido)}
+                    key={JSON.stringify([user?.id, cursoId, currentBlock.id])}
+                    summary={tutorSummary(memory)}
+                    blockContent={currentBlock.tipo === 'simulador'
+                        ? [currentBlock.contenido.titulo, currentBlock.contenido.instrucciones].filter(Boolean).join(' ')
+                        : String(currentBlock.contenido.html ?? '')}
                     courseTitle={curso.titulo}
                 />
             )}

@@ -63,7 +63,7 @@ interface StoreState {
 
     // ProgresoAlumno (per-session, no global listener)
     loadProgresoAlumno: (userId: string, cursoId: string) => Promise<ProgresoAlumno | null>
-    upsertProgresoAlumno: (p: ProgresoAlumno) => Promise<void>
+    upsertProgresoAlumno: (p: Pick<ProgresoAlumno, 'userId' | 'cursoId'> & Partial<ProgresoAlumno>) => Promise<void>
 
     // Helpers
     getGrupoAlumnos: (grupoId: string) => AppUser[]

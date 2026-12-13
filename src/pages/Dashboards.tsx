@@ -1,3 +1,5 @@
+import { CourseMemory } from '../components/CourseMemory'
+import { courseMemory } from '../lib/learningMemory'
 import { AIUsage } from '../components/AIUsage'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -12,17 +14,14 @@ import { cursoIA, bloquesIA } from '../store/seedCursoIA'
 
 export function AlumnoDashboard() {
     const { user } = useAuth()
-    const { respuestas, alumnoAnalyticsMap, setAlumnoAnalytics, getCursosDeAlumno, getGruposDeAlumno, solicitudes } = useStore()
+    const { bloques, respuestas, alumnoAnalyticsMap, setAlumnoAnalytics, getCursosDeAlumno, getGruposDeAlumno, solicitudes } = useStore()
 
     if (!user) return null
 
     const misRespuestas = respuestas.filter(r => r.alumno_id === user.id)
-    const calificadas = misRespuestas.filter(r => r.calificacion !== undefined && r.calificacion !== null)
-    const promedio = calificadas.length
-        ? Math.round(calificadas.reduce((a, r) => a + (r.calificacion ?? 0), 0) / calificadas.length)
-        : 0
-
     const misCursos = getCursosDeAlumno(user.id)
+    const calificadas = misCursos.flatMap(c => courseMemory(user.id, c.id, bloques, misRespuestas, []).scores)
+    const promedio = calificadas.length ? Math.round(calificadas.reduce((a, n) => a + n, 0) / calificadas.length) : 0
     const misGrupos = getGruposDeAlumno(user.id)
     const solicitudesPendientes = solicitudes.filter(s => s.alumno_id === user.id && s.estado === 'pendiente')
 
@@ -40,7 +39,7 @@ export function AlumnoDashboard() {
                     { icon: BookOpen, label: 'Mis cursos', value: String(misCursos.length), color: 'text-orange', bg: 'bg-orange/10' },
                     { icon: Users, label: 'Mis grupos', value: String(misGrupos.length), color: 'text-cobalt', bg: 'bg-cobalt/10' },
                     { icon: CheckCircle2, label: 'Respuestas enviadas', value: String(misRespuestas.length), color: 'text-green-600', bg: 'bg-green-50' },
-                    { icon: BarChart3, label: 'Promedio', value: calificadas.length ? `${promedio}` : '—', color: 'text-orange', bg: 'bg-orange/10' },
+                    { icon: BarChart3, label: 'Promedio de evaluaciones activas', value: calificadas.length ? `${promedio}%` : '—', color: 'text-orange', bg: 'bg-orange/10' },
                 ].map((stat, i) => (
                     <div key={i} className="bg-white rounded-2xl p-5 shadow-soft border border-graphite/5">
                         <div className={`w-10 h-10 rounded-xl ${stat.bg} flex items-center justify-center mb-3`}>
@@ -91,19 +90,7 @@ export function AlumnoDashboard() {
                 ) : (
                     <div className="space-y-3">
                         {misCursos.map((curso) => (
-                            <Link
-                                key={curso.id}
-                                to={`/app/curso/${curso.id}`}
-                                className="block bg-white rounded-2xl p-5 shadow-soft border border-graphite/5 hover:shadow-soft-lg transition-all"
-                            >
-                                <div className="flex items-center justify-between">
-                                    <h3 className="font-medium text-graphite">{curso.titulo}</h3>
-                                    <span className="text-xs text-orange font-medium">Ver curso →</span>
-                                </div>
-                                {curso.descripcion && (
-                                    <p className="text-sm text-graphite/50 mt-1 truncate">{curso.descripcion}</p>
-                                )}
-                            </Link>
+                            <CourseMemory key={JSON.stringify([user.id, curso.id])} userId={user.id} course={curso} />
                         ))}
                     </div>
                 )}

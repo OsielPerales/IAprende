@@ -36,7 +36,7 @@ const TUTOR_MOCK_RESPONSES: Record<string, string[]> = {
         'El proceso descrito en este módulo sigue estos pasos: primero identificar el estado actual, luego aplicar el criterio aprendido, y finalmente verificar el resultado. ¿Sobre cuál paso tienes la duda específica?',
     ],
     'por qué': [
-        'Excelente pregunta de fondo. El "por qué" de este tema radica en el impacto directo que tiene en la eficiencia y la seguridad del proceso. La plataforma iAprende parte del principio de que entender el propósito mejora 3x la retención del conocimiento.',
+        'Excelente pregunta de fondo. El "por qué" de este tema radica en el impacto directo que tiene en la eficiencia y la seguridad del proceso. Intenta explicar el propósito con un ejemplo de tu trabajo.',
     ],
 }
 
@@ -54,7 +54,9 @@ function getMockTutorResponse(question: string): string {
 export async function askTutor(
     question: string,
     blockContent: string,
-    courseTitle: string
+    courseTitle: string,
+    summary?: string,
+    history: { role: 'user' | 'assistant'; content: string }[] = []
 ): Promise<string> {
     if (isDemoAI) {
         await new Promise((r) => setTimeout(r, 1200)) // simulate latency
@@ -71,8 +73,9 @@ export async function askTutor(
             messages: [
                 {
                     role: 'system',
-                    content: `Eres el tutor virtual del curso "${courseTitle}" en iAprende, una plataforma de capacitación industrial. Responde de forma clara, concisa y motivadora. Usa el contenido del bloque como referencia para tus respuestas. Responde siempre en español. Máximo 150 palabras.`,
+                    content: `Eres el tutor virtual del curso "${courseTitle}" en iAprende, una plataforma de capacitación industrial. Responde de forma clara, concisa y motivadora. Usa el contenido del bloque como referencia para tus respuestas. Responde siempre en español. Máximo 150 palabras.${summary ? " " + summary : ""}`,
                 },
+                ...history.slice(-4).map(({ role, content }) => ({ role, content: content.slice(0, 1200) })),
                 {
                     role: 'user',
                     content: `Contenido del bloque:\n${blockContent.substring(0, 2000)}\n\nPregunta del alumno: ${question}`,

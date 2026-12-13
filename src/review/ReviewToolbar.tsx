@@ -1,8 +1,21 @@
-import { useState } from 'react'
+import { useState, useRef, useLayoutEffect } from 'react'
 import { enterReviewRole, resetReview } from './firebase'
 import type { UserRole } from '../types'
 
 export default function ReviewToolbar() {
+  const bar = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const element = bar.current
+    if (!element) return
+    const observer = new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--review-offset', (element.offsetHeight + 8) + 'px')
+    })
+    observer.observe(element)
+    return () => {
+      observer.disconnect()
+      document.documentElement.style.removeProperty('--review-offset')
+    }
+  }, [])
   const [copied, setCopied] = useState(false)
   const [expanded, setExpanded] = useState(true)
   function enter(role: UserRole) { enterReviewRole(role); window.location.assign(role === 'alumno' ? '/app' : '/' + role) }
@@ -11,7 +24,7 @@ export default function ReviewToolbar() {
     try { await navigator.clipboard.writeText(context); setCopied(true); setTimeout(() => setCopied(false), 3000) }
     catch { window.prompt('Copia este contexto y envíalo en ChatGPT:', context) }
   }
-  return <aside aria-label="Controles de revisión visual" style={{ position: 'fixed', bottom: 8, left: 8, right: 8, zIndex: 10000, background: '#fff8eb', color: '#192c43', border: '1px solid #e07a5f', borderRadius: 14, padding: '8px 12px', boxShadow: '0 4px 20px #0002', fontFamily: 'system-ui', fontSize: 12 }}>
+  return <aside ref={bar} aria-label="Controles de revisión visual" style={{ position: 'fixed', bottom: 8, left: 8, right: 8, zIndex: 10000, background: '#fff8eb', color: '#192c43', border: '1px solid #e07a5f', borderRadius: 14, padding: '8px 12px', boxShadow: '0 4px 20px #0002', fontFamily: 'system-ui', fontSize: 12 }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
       <strong>Revisión visual · Datos de ejemplo</strong>
       <button onClick={() => setExpanded(!expanded)} aria-label={expanded ? 'Reducir controles' : 'Mostrar controles'}>{expanded ? 'Reducir' : 'Abrir'}</button>

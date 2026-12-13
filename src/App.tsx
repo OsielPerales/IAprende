@@ -49,8 +49,9 @@ function CursoEditorWrapper() {
 }
 
 function CursoViewerWrapper() {
+    const { user } = useAuth()
     const { id } = useParams<{ id: string }>()
-    return id ? <CursoViewer key={id} cursoId={id} /> : <div>Curso no encontrado</div>
+    return id ? <CursoViewer key={JSON.stringify([user?.id, id])} cursoId={id} /> : <div>Curso no encontrado</div>
 }
 
 function ImpartirCursoWrapper() {
