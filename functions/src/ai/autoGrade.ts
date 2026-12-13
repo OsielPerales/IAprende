@@ -26,6 +26,7 @@ export async function autoGradeRespuesta(
   const bloqueDoc = await db.collection('bloques').doc(respuesta.bloque_id).get()
   const preguntas = ((bloqueDoc.data()?.contenido as Record<string, unknown>)?.preguntas as any[]) ?? []
 
+  if (preguntas.some(p => !Number.isFinite(p.puntos ?? 0) || p.puntos < 0)) throw new Error('Puntos inválidos')
   const openItems = preguntas
     .filter((p: any) => p.tipo === 'abierta')
     .map((p: any) => ({
@@ -86,5 +87,16 @@ ${questionsBlock}`,
   const toolUse = message.content.find(c => c.type === 'tool_use')
   if (!toolUse || toolUse.type !== 'tool_use') throw new Error('Claude no devolvió resultado estructurado')
 
-  return toolUse.input as AutoGradeResult
+  const result = toolUse.input as AutoGradeResult
+  if (!Number.isFinite(result?.score) || result.score < 0 || result.score > 100 ||
+      !['high', 'medium', 'low'].includes(result.confidence) ||
+      typeof result.feedback !== 'string' || !result.feedback.trim() || result.feedback.length > 2000 ||
+      typeof result.reasoning !== 'string') throw new Error('Invalid grading response')
+  const objective = preguntas.filter(p => p.tipo === 'opcion_multiple')
+  const possible = objective.reduce((n, p) => n + Number(p.puntos ?? 0), 0)
+  const earned = objective.reduce((n, p) => n + (Number.isInteger(p.correcta) &&
+    respuesta.respuestas[p.id] === p.correcta ? Number(p.puntos ?? 0) : 0), 0)
+  const score = possible ? Math.round((100 * earned + totalPuntos * result.score) / (possible + totalPuntos)) : result.score
+  if (!Number.isFinite(score) || score < 0 || score > 100) throw new Error('Invalid combined score')
+  return { score, feedback: result.feedback, reasoning: result.reasoning, confidence: result.confidence }
 }

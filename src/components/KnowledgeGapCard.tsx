@@ -19,10 +19,12 @@ interface Props {
 }
 
 export function KnowledgeGapCard({ alumnoId, analytics, onRefresh }: Props) {
+  const [error, setError] = useState('')
   const [refreshing, setRefreshing] = useState(false)
 
   const handleRefresh = async () => {
     if (!AI_CLAUDE_URL || refreshing) return
+    setError('')
     setRefreshing(true)
     try {
       const res = await authenticatedFetch(`${AI_CLAUDE_URL}/detectKnowledgeGapsFn`, {
@@ -35,7 +37,7 @@ export function KnowledgeGapCard({ alumnoId, analytics, onRefresh }: Props) {
         onRefresh(data)
       }
     } catch {
-      // Silently fail — analytics are non-critical
+      setError('No se pudo actualizar el análisis. Inténtalo de nuevo.')
     } finally {
       setRefreshing(false)
     }
@@ -44,6 +46,7 @@ export function KnowledgeGapCard({ alumnoId, analytics, onRefresh }: Props) {
   if (!analytics) {
     return (
       <div className="bg-white rounded-2xl p-5 shadow-soft border border-graphite/5">
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         <div className="flex items-center gap-2 mb-3">
           <BrainCircuit className="w-5 h-5 text-cobalt" />
           <h3 className="font-medium text-graphite text-sm">Análisis de aprendizaje</h3>
@@ -67,6 +70,7 @@ export function KnowledgeGapCard({ alumnoId, analytics, onRefresh }: Props) {
 
   return (
     <div className="bg-white rounded-2xl p-5 shadow-soft border border-graphite/5 space-y-4">
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">

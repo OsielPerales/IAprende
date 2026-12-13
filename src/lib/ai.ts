@@ -413,6 +413,7 @@ Devuelve SOLO un JSON válido:
 // ── Recomendaciones Adaptativas (SP5: Claude-powered when configured) ──────────
 
 export interface AdaptiveRecommendation {
+    source?: 'model' | 'local'
     nivel: 'excelente' | 'bueno' | 'reforzar' | 'repasar'
     mensaje: string
     accion: string
@@ -435,7 +436,11 @@ export async function getAdaptiveRecommendation(
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ alumnoId, cursoId, recentScore: score, courseTitle, quizTitle }),
             })
-            if (res.ok) return await res.json() as AdaptiveRecommendation
+            const result = await res.json()
+            if (['excelente','bueno','reforzar','repasar'].includes(result?.nivel)
+                && typeof result.mensaje === 'string' && typeof result.accion === 'string') {
+                return { ...result, source: 'model' }
+            }
         } catch {
             // Fall through to deterministic fallback
         }
@@ -447,7 +452,7 @@ export async function getAdaptiveRecommendation(
     if (score >= 90) {
         return {
             nivel: 'excelente',
-            mensaje: `¡Dominas este tema perfectamente! Obtuviste ${score}% en "${quizTitle}".`,
+            mensaje: `¡Excelente resultado! Obtuviste ${score}% en "${quizTitle}".`,
             accion: 'Continúa al siguiente módulo — estás listo.',
             siguienteTema: 'Módulo avanzado',
         }

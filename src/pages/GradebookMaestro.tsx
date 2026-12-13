@@ -14,7 +14,26 @@ export function GradebookMaestro() {
     const [expandedGrupo, setExpandedGrupo] = useState<string | null>(null)
     const [expandedBloque, setExpandedBloque] = useState<string | null>(null)
     const [editingGrade, setEditingGrade] = useState<{ rid: string; value: string } | null>(null)
+    const [saving, setSaving] = useState(false)
+    const [saveError, setSaveError] = useState('')
     const [aiFeedback, setAiFeedback] = useState<Record<string, string>>({}) // rid → feedback
+
+    const saveGrade = async (id: string) => {
+        if (!editingGrade || saving) return
+        const value = Number(editingGrade.value)
+        if (!editingGrade.value.trim() || !Number.isFinite(value) || value < 0 || value > 100) {
+            setSaveError('Escribe una nota de 0 a 100.')
+            return
+        }
+        setSaving(true)
+        setSaveError('')
+        try {
+            await updateRespuesta(id, { calificacion: value, feedback_maestro: (aiFeedback[id] ?? '').trim() })
+            setEditingGrade(null)
+        } catch {
+            setSaveError('No se pudo guardar. Vuelve a intentarlo.')
+        } finally { setSaving(false) }
+    }
 
     const misGrupos = user?.rol === 'admin'
         ? grupos
@@ -196,6 +215,13 @@ export function GradebookMaestro() {
                                                                                 )}
                                                                             </td>
                                                                             <td className="px-5 py-3 text-right">
+                                                                                {resp && isEditing && <>
+                                                                                    <textarea aria-label="Comentario para el alumno" maxLength={2000}
+                                                                                        disabled={saving} rows={3} className="border rounded-xl p-2 text-sm w-56"
+                                                                                        value={aiFeedback[resp.id] ?? ''}
+                                                                                        onChange={e => setAiFeedback({ [resp.id]: e.target.value })} />
+                                                                                    {saveError && <p role="alert">{saveError}</p>}
+                                                                                </>}
                                                                                 {resp && (
                                                                                     isEditing ? (
                                                                                         <div className="flex items-center gap-1 justify-end">
@@ -210,19 +236,15 @@ export function GradebookMaestro() {
                                                                                             />
                                                                                             <span className="text-xs text-graphite/40">%</span>
                                                                                             <button
-                                                                                                onClick={() => {
-                                                                                                    const val = parseInt(editingGrade!.value)
-                                                                                                    if (!isNaN(val) && val >= 0 && val <= 100) {
-                                                                                                        updateRespuesta(resp.id, { calificacion: val })
-                                                                                                    }
-                                                                                                    setEditingGrade(null)
-                                                                                                }}
+                                                                                                aria-label="Confirmar nota y comentario"
+                                                                                                disabled={saving}
+                                                                                                onClick={() => saveGrade(resp.id)}
                                                                                                 className="p-1 text-green-500 hover:text-green-700"
                                                                                             >
                                                                                                 <Save className="w-3.5 h-3.5" />
                                                                                             </button>
                                                                                             <button
-                                                                                                onClick={() => setEditingGrade(null)}
+                                                                                                aria-label="Cancelar edición" disabled={saving} onClick={() => setEditingGrade(null)}
                                                                                                 className="p-1 text-graphite/30 hover:text-graphite"
                                                                                             >
                                                                                                 <X className="w-3.5 h-3.5" />
@@ -238,7 +260,11 @@ export function GradebookMaestro() {
                                                                                                     {nota !== null ? `${nota}%` : '—'}
                                                                                                 </span>
                                                                                                 <button
-                                                                                                    onClick={() => setEditingGrade({ rid: resp.id, value: String(nota ?? '') })}
+                                                                                                    disabled={saving} onClick={() => {
+                                                                                                        setSaveError('')
+                                                                                                        setAiFeedback({ [resp.id]: resp.feedback_maestro ?? '' })
+                                                                                                        setEditingGrade({ rid: resp.id, value: String(nota ?? '') })
+                                                                                                    }}
                                                                                                     className="p-1 text-graphite/20 hover:text-orange transition-colors"
                                                                                                     title="Calificar manualmente"
                                                                                                 >
@@ -251,7 +277,8 @@ export function GradebookMaestro() {
                                                                                                     respuestaId={resp.id}
                                                                                                     onSuggestion={(score, feedback) => {
                                                                                                         setEditingGrade({ rid: resp.id, value: String(score) })
-                                                                                                        setAiFeedback(prev => ({ ...prev, [resp.id]: feedback }))
+                                                                                                        setSaveError('')
+                                                                                                        setAiFeedback({ [resp.id]: feedback })
                                                                                                     }}
                                                                                                 />
                                                                                             )}

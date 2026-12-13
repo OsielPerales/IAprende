@@ -53,9 +53,12 @@ export function AdaptiveResult({ score, courseTitle, quizTitle, wrongTopics = []
     const [loading, setLoading] = useState(true)
 
     useEffect(() => {
+        let active = true
+        setLoading(true)
         getAdaptiveRecommendation(score, courseTitle, quizTitle, wrongTopics, alumnoId, cursoId)
-            .then(setRec)
-            .finally(() => setLoading(false))
+            .then(value => { if (active) setRec(value) })
+            .finally(() => { if (active) setLoading(false) })
+        return () => { active = false }
     }, [score, courseTitle, quizTitle, alumnoId, cursoId])
 
     if (loading) {
@@ -99,7 +102,9 @@ export function AdaptiveResult({ score, courseTitle, quizTitle, wrongTopics = []
                 />
             </div>
 
-            {/* Message */}
+            <p className="text-xs text-graphite/70">{rec.source === 'model'
+                ? 'Recomendación personalizada con IA'
+                : 'Orientación local según tu puntuación'}</p>
             <div className="space-y-2">
                 <p className="text-sm font-medium text-graphite">{rec.mensaje}</p>
                 <div className="flex items-start gap-2 bg-white/60 rounded-xl p-3">
@@ -128,10 +133,9 @@ export function AdaptiveResult({ score, courseTitle, quizTitle, wrongTopics = []
                         Repasar módulo
                     </button>
                 )}
-                {onContinue && (
+                {onContinue && (rec.nivel === 'reforzar' || rec.nivel === 'repasar') && (
                     <button onClick={onContinue} className="btn-ghost text-sm text-graphite/50 gap-1">
-                        {rec.nivel === 'excelente' || rec.nivel === 'bueno' ? '' : 'Continuar de todas formas'}
-                        {(rec.nivel === 'reforzar' || rec.nivel === 'repasar') && <ArrowRight className="w-3 h-3" />}
+                        Continuar de todas formas <ArrowRight className="w-3 h-3" />
                     </button>
                 )}
             </div>

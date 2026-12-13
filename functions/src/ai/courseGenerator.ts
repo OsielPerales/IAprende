@@ -1,3 +1,4 @@
+import { isLessonHtml } from './lessonHtml.js'
 /**
  * SP2 — Generador de Cursos desde Lenguaje Natural
  *
@@ -5,7 +6,6 @@
  * con bloques (texto + cuestionario) lista para insertar en Firestore.
  */
 import { db } from '../firebaseAdmin.js'
-import { FieldValue } from 'firebase-admin/firestore'
 import { getAnthropic } from './anthropicClient.js'
 
 interface GeneratedBloque {
@@ -17,6 +17,37 @@ interface GeneratedCourse {
   titulo: string
   descripcion: string
   bloques: GeneratedBloque[]
+}
+
+export function validateCourse(value: unknown, count: number): GeneratedCourse {
+  const course = value as GeneratedCourse
+  const filled = (s: unknown) => typeof s === 'string' && !!s.trim()
+  if (!filled(course?.titulo) || !filled(course.descripcion) || !Array.isArray(course.bloques)
+      || course.bloques.length !== count) throw Error('Estructura de curso inválida')
+  for (const [index, block] of course.bloques.entries()) {
+    if (index < count - 1) {
+      const html = block?.contenido?.html
+      if (block?.tipo !== 'texto' || !isLessonHtml(html))
+        throw Error('Contenido de lección inválido')
+      continue
+    }
+    const questions = block?.contenido?.preguntas
+    if (block?.tipo !== 'cuestionario' || !Array.isArray(questions) || questions.length !== 4
+        || questions.filter(q => q?.tipo === 'abierta').length !== 1) throw Error('Cuestionario incompleto')
+    const ids = new Set()
+    let total = 0
+    for (const q of questions) {
+      if (!filled(q?.id) || ids.has(q.id) || !filled(q.texto) || !Number.isFinite(q.puntos) || q.puntos <= 0)
+        throw Error('Pregunta inválida')
+      ids.add(q.id)
+      total += q.puntos
+      if (q.tipo !== 'abierta' && (q.tipo !== 'opcion_multiple' || !Array.isArray(q.opciones)
+          || q.opciones.length < 2 || !q.opciones.every(filled) || !Number.isInteger(q.correcta)
+          || q.correcta < 0 || q.correcta >= q.opciones.length)) throw Error('Opciones inválidas')
+    }
+    if (total !== 100) throw Error('Puntuación inválida')
+  }
+  return course
 }
 
 export async function generateCourseFromTopic(
@@ -68,7 +99,7 @@ Número de bloques: ${numBloques}
 
 Estructura esperada:
 - ${numBloques - 1} bloque(s) de tipo "texto" con contenido HTML formateado (usa <h2>, <p>, <ul>, <strong>)
-- 1 bloque de tipo "cuestionario" al final con 3 preguntas de opción múltiple + 1 pregunta abierta (puntos deben sumar 100)
+- 1 bloque de tipo "cuestionario" al final con 3 preguntas tipo "opcion_multiple" con opciones + 1 pregunta tipo "abierta" (IDs de texto únicos, correcta con índice desde cero, puntos positivos que deben sumar 100)
 
 El contenido debe ser práctico, orientado al trabajador de piso, con ejemplos reales del contexto industrial.`,
     }],
@@ -77,7 +108,7 @@ El contenido debe ser práctico, orientado al trabajador de piso, con ejemplos r
   const toolUse = message.content.find(c => c.type === 'tool_use')
   if (!toolUse || toolUse.type !== 'tool_use') throw new Error('Claude no generó estructura de curso')
 
-  const generated = toolUse.input as GeneratedCourse
+  const generated = validateCourse(toolUse.input, numBloques)
 
   // Write to Firestore atomically
   const batch = db.batch()

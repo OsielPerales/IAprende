@@ -28,6 +28,7 @@ export function CalificacionesAlumno() {
                 titulo: content.titulo || 'Cuestionario',
                 numPreguntas: preguntas.length,
                 enviado: !!respuesta,
+                feedback: respuesta?.feedback_maestro,
                 calificacion,
                 pendienteRevision: respuesta && calificacion === null,
             }
@@ -106,7 +107,7 @@ export function CalificacionesAlumno() {
                         <div className="p-5 text-sm text-graphite/30 text-center font-mono">Sin evaluaciones en este curso</div>
                     ) : (
                         <div className="divide-y divide-graphite/5">
-                            {quizData.map(({ bloque, titulo, numPreguntas, enviado, calificacion, pendienteRevision }) => (
+                            {quizData.map(({ bloque, titulo, numPreguntas, enviado, feedback, calificacion, pendienteRevision }) => (
                                 <div key={bloque.id} className="px-5 py-4 flex items-center justify-between">
                                     <div className="flex items-center gap-3">
                                         {enviado
@@ -118,6 +119,7 @@ export function CalificacionesAlumno() {
                                         <div>
                                             <p className="text-sm font-medium text-graphite">{titulo}</p>
                                             <p className="text-xs text-graphite/40">{numPreguntas} preguntas</p>
+                                            {feedback && <p className="mt-2 text-sm text-cobalt whitespace-pre-wrap break-words">Comentario del instructor · {feedback}</p>}
                                         </div>
                                     </div>
                                     <div className="text-right">

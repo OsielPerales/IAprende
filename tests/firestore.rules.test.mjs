@@ -90,3 +90,10 @@ test('anonymous and signed-out clients cannot read data', async () => {
   const db = env.authenticatedContext('anon', { firebase: { sign_in_provider: 'anonymous' } }).firestore()
   await assertFails(getDocs(collection(db, 'cursos')))
 })
+test('only staff may add feedback and it must be a string of up to 2000 characters', async () => {
+  const response = doc(user('t'), 'respuestas', 'r')
+  await assertFails(updateDoc(doc(user('a'), 'respuestas', 'r'), { feedback_maestro: 'Bien' }))
+  await assertFails(updateDoc(response, { feedback_maestro: { text: 'Bien' } }))
+  await assertFails(updateDoc(response, { feedback_maestro: 'a'.repeat(2001) }))
+  await assertSucceeds(updateDoc(response, { feedback_maestro: 'a'.repeat(2000) }))
+})

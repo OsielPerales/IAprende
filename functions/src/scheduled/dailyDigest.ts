@@ -5,6 +5,7 @@
  * Para cada maestro, genera un resumen personalizado con Claude
  * y lo escribe en la colección `notificaciones`.
  */
+import { classData } from '../ai/classData.js'
 import { db } from '../firebaseAdmin.js'
 import { getAnthropic } from '../ai/anthropicClient.js'
 
@@ -15,7 +16,6 @@ export async function runDailyDigest(): Promise<void> {
     .get()
 
   const tasks = maestrosSnap.docs.map(async (maestroDoc) => {
-    const maestro = maestroDoc.data() as { nombre: string; email: string }
     const maestroId = maestroDoc.id
 
     try {
@@ -26,23 +26,12 @@ export async function runDailyDigest(): Promise<void> {
 
       if (gruposSnap.empty) return
 
-      const grupos = gruposSnap.docs.map(d => ({ id: d.id, ...(d.data() as Record<string, unknown>) }))
-      const grupoIds = grupos.map(g => g.id)
+      const grupoIds = gruposSnap.docs.map(d => d.id)
 
-      // Get students
-      const enrollmentDocs = []
-      for (let start = 0; start < grupoIds.length; start += 30) {
-        const snap = await db.collection('grupo_alumnos').where('grupo_id', 'in', grupoIds.slice(start, start + 30)).get()
-        enrollmentDocs.push(...snap.docs)
-      }
-      const alumnoIds = [...new Set(enrollmentDocs.map(d => d.data().alumno_id as string))]
-      const ayer = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
-      let pendientesCount = 0, recientesCount = 0
-      for (let start = 0; start < alumnoIds.length; start += 30) {
-        const snap = await db.collection('respuestas').where('alumno_id', 'in', alumnoIds.slice(start, start + 30)).get()
-        pendientesCount += snap.docs.filter(d => d.data().calificacion == null).length
-        recientesCount += snap.docs.filter(d => d.data().enviado_at >= ayer).length
-      }
+      const { alumnoIds, respuestas } = await classData(grupoIds)
+      const ayer = new Date(Date.now() - 86400000).toISOString()
+      const pendientesCount = respuestas.filter(r => r.calificacion == null).length
+      const recientesCount = respuestas.filter(r => r.enviado_at >= ayer).length
 
       if (pendientesCount === 0 && recientesCount === 0) return
 
@@ -56,12 +45,12 @@ export async function runDailyDigest(): Promise<void> {
         max_tokens: 200,
         messages: [{
           role: 'user',
-          content: `Eres un asistente amigable de la plataforma iAprende. Escribe un mensaje de resumen diario breve y cálido para el instructor ${maestro.nombre}.
+          content: `Eres un asistente amigable de la plataforma iAprende. Escribe un mensaje de resumen diario breve y cálido para el instructor.
 
 Datos:
 - Evaluaciones pendientes de calificar: ${pendientesCount}
 - Nuevas entregas en las últimas 24h: ${recientesCount}
-- Número de grupos: ${grupos.length}
+- Número de grupos: ${grupoIds.length}
 - Total de alumnos: ${alumnoIds.length}
 
 Escribe en 2-3 oraciones. Sé motivador, específico con los números, y sugiere una acción concreta. En español.`,

@@ -44,6 +44,8 @@ service cloud.firestore {
         && request.resource.data.enviado_at is string && request.resource.data.calificacion == null;
       allow update: if isMaestroOrAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['calificacion', 'feedback_maestro'])
+        && (!('feedback_maestro' in request.resource.data) ||
+          (request.resource.data.feedback_maestro is string && request.resource.data.feedback_maestro.size() <= 2000))
         && (request.resource.data.calificacion == null ||
           (request.resource.data.calificacion is number && request.resource.data.calificacion >= 0 && request.resource.data.calificacion <= 100));
       allow delete: if false;

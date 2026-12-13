@@ -1,3 +1,4 @@
+import { isLessonHtml } from './lessonHtml.js'
 /**
  * SP7 — Traducción y Simplificación de Contenido
  *
@@ -47,7 +48,8 @@ ${originalHtml.substring(0, 3000)}`,
     }],
   })
 
-  const html = message.content[0]?.type === 'text' ? message.content[0].text : originalHtml
+  const html = message.content[0]?.type === 'text' ? message.content[0].text : null
+  if (!isLessonHtml(html)) throw Error('Traducción inválida')
   const note = simplifyLevel === 'basic'
     ? 'Versión simplificada para lectura fácil'
     : simplifyLevel === 'simpler'

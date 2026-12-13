@@ -1,3 +1,4 @@
+import { grade } from '../grade.js'
 /**
  * SP4 — Detección de Brechas de Conocimiento
  *
@@ -63,7 +64,7 @@ export async function detectKnowledgeGaps(alumnoId: string): Promise<KnowledgeGa
     })
 
     return {
-      calificacion: r.calificacion,
+      calificacion: grade(preguntas, r),
       pctCorrectas: total > 0 ? Math.round((correctas / total) * 100) : null,
       wrongTopics,
     }
@@ -116,10 +117,11 @@ Genera un análisis constructivo que ayude al alumno a mejorar. Si el desempeño
   const toolUse = message.content.find(c => c.type === 'tool_use')
   if (!toolUse || toolUse.type !== 'tool_use') throw new Error('Claude no generó el análisis')
 
-  const report: KnowledgeGapReport = {
-    ...(toolUse.input as Omit<KnowledgeGapReport, 'updatedAt'>),
-    updatedAt: new Date().toISOString(),
-  }
+  const { gaps, strengths, priorityTopics, summary } = toolUse.input as KnowledgeGapReport
+  if (typeof summary !== 'string' || !summary.trim() ||
+      ![gaps, strengths, priorityTopics].every(values => Array.isArray(values) &&
+        values.every(v => typeof v === 'string' && v.trim()))) throw new Error('Análisis incompleto')
+  const report = { gaps, strengths, priorityTopics, summary, updatedAt: new Date().toISOString() }
 
   // Persist to Firestore
   await db.collection('alumno_analytics').doc(alumnoId).set(report)

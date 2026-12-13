@@ -1,3 +1,4 @@
+import { grade } from '../grade.js'
 /**
  * SP5 — Ruta de Aprendizaje Adaptativa Real (Claude)
  *
@@ -27,13 +28,6 @@ export async function getPersonalizedLearningPath(
     .where('alumno_id', '==', alumnoId)
     .get()
 
-  const historial = respSnap.docs
-    .map(d => d.data())
-    .map(r => ({
-      calificacion: r.calificacion,
-      enviado_at: r.enviado_at,
-    }))
-
   // Fetch course blocks to understand what comes next
   const bloquesSnap = await db.collection('bloques')
     .where('curso_id', '==', cursoId)
@@ -45,14 +39,11 @@ export async function getPersonalizedLearningPath(
     orden: d.data().orden,
   }))
 
+  const questions = new Map(bloquesSnap.docs.map(d => [d.id, d.data().contenido?.preguntas]))
+  const historial = respSnap.docs.map(d => d.data()).filter(r => questions.has(r.bloque_id))
   const totalEntregas = historial.length
-  const promedioGeneral = historial.filter(h => h.calificacion != null).length > 0
-    ? Math.round(
-        historial.filter(h => h.calificacion != null)
-          .reduce((s, h) => s + (h.calificacion ?? 0), 0)
-        / historial.filter(h => h.calificacion != null).length
-      )
-    : null
+  const scores = historial.map(r => grade(questions.get(r.bloque_id) ?? [], r)).filter((n): n is number => n != null)
+  const promedioGeneral = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null
 
   const message = await getAnthropic().messages.create({
     model: 'claude-haiku-4-5-20251001',
@@ -100,16 +91,10 @@ Genera una recomendación genuinamente personalizada — considera el patrón de
   })
 
   const toolUse = message.content.find(c => c.type === 'tool_use')
-  if (!toolUse || toolUse.type !== 'tool_use') {
-    // Fallback determinista si Claude falla
-    return recentScore >= 90
-      ? { nivel: 'excelente', mensaje: `¡Excelente resultado (${recentScore}%) en "${quizTitle}"!`, accion: 'Continúa al siguiente módulo.' }
-      : recentScore >= 70
-        ? { nivel: 'bueno', mensaje: `Buen resultado (${recentScore}%).`, accion: 'Repasa los puntos débiles antes de continuar.' }
-        : recentScore >= 50
-          ? { nivel: 'reforzar', mensaje: `Obtuviste ${recentScore}%. Conviene reforzar.`, accion: 'Vuelve a leer el módulo y consulta al tutor IA.' }
-          : { nivel: 'repasar', mensaje: `Obtuviste ${recentScore}%. Necesitas repasar.`, accion: 'Regresa al inicio del módulo.' }
+  const rec = toolUse?.type === 'tool_use' ? toolUse.input as LearningPathResult : null
+  if (!rec || (rec.siguienteTema !== undefined && typeof rec.siguienteTema !== 'string') || !['excelente', 'bueno', 'reforzar', 'repasar'].includes(rec.nivel) ||
+      typeof rec.mensaje !== 'string' || !rec.mensaje.trim() || typeof rec.accion !== 'string' || !rec.accion.trim()) {
+    throw new Error('Recomendación inválida')
   }
-
-  return toolUse.input as LearningPathResult
+  return { nivel: rec.nivel, mensaje: rec.mensaje, accion: rec.accion, siguienteTema: rec.siguienteTema }
 }
