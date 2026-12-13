@@ -3,12 +3,12 @@ import { authenticatedFetch } from '../lib/http'
  * SP3 — Analytics Chat para Maestros
  *
  * Panel colapsable en el Dashboard. El maestro escribe una pregunta en NL
- * y Claude responde usando datos reales de sus grupos.
+ * y la IA responde usando datos reales de sus grupos.
  */
 import { useState, useRef, useEffect } from 'react'
 import { MessageSquare, Send, Loader2, BrainCircuit, ChevronDown, ChevronUp } from 'lucide-react'
 
-const AI_CLAUDE_URL = import.meta.env.VITE_AI_CLAUDE_URL || ''
+import { AI_FUNCTIONS_URL } from '../lib/ai'
 
 interface Message {
   role: 'user' | 'assistant'
@@ -37,7 +37,7 @@ export function AnalyticsChat({ maestroId }: Props) {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
 
-  if (!AI_CLAUDE_URL) return null
+  if (!AI_FUNCTIONS_URL) return null
 
   const sendQuery = async (query: string) => {
     if (!query.trim() || loading) return
@@ -47,7 +47,7 @@ export function AnalyticsChat({ maestroId }: Props) {
     setLoading(true)
 
     try {
-      const res = await authenticatedFetch(`${AI_CLAUDE_URL}/queryClassDataFn`, {
+      const res = await authenticatedFetch(`${AI_FUNCTIONS_URL}/queryClassDataFn`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query: query.trim(), maestroId }),

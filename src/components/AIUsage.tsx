@@ -8,6 +8,11 @@ const labels: Record<string, string> = {
     path: 'Ruta de aprendizaje', gaps: 'Brechas de conocimiento', analytics: 'Consultas de clase',
     digest: 'Resumen diario', simulate: 'Simulador', evaluate: 'Evaluación de prompts', translate: 'Lectura y traducción',
 }
+function labelFor(key: string) {
+    const [vendor, task] = key.split('_')
+    if (!task) return labels[key] ?? key
+    return (labels[task] ?? task) + ' · ' + (vendor === 'gemini' ? 'Gemini' : 'Anthropic')
+}
 const fmt = new Intl.NumberFormat('es-MX')
 type Counts = Record<'requests' | 'failures' | 'retries' | 'input' | 'output' | 'elapsedMs', number>
 type Data = Record<string, Counts>
@@ -53,7 +58,7 @@ export function AIUsage() {
                         </div>)}
                 </dl>
                 {rows.map(([task, r]) => <div key={task} className="flex flex-wrap justify-between gap-2 py-3 border-t border-graphite/10 text-sm">
-                    <strong>{labels[task] ?? task}</strong>
+                    <strong>{labelFor(task)}</strong>
                     <div className="text-graphite/75">
                         <p>{fmt.format(r.requests)} solicitudes · {fmt.format(r.failures)} fallos · {fmt.format(r.retries)} reintentos</p>
                         <p className="text-xs mt-1">Tokens de entrada {fmt.format(r.input)} · salida {fmt.format(r.output)} · {(r.elapsedMs / Math.max(1, r.requests) / 1000).toFixed(1)} s en promedio</p>

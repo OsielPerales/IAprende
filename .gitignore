@@ -50,3 +50,4 @@ dist-review
 .vercel
 playwright-report
 test-results
+/mcp-server/src/generated-ai/

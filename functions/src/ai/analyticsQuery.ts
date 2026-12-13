@@ -2,7 +2,7 @@
  * SP3 — Consultas en Lenguaje Natural sobre la Clase
  *
  * El maestro escribe una pregunta en NL ("¿quién tuvo el promedio más bajo?")
- * y Claude responde usando datos reales de Firestore.
+ * y la IA responde usando datos reales de Firestore.
  */
 import { classData } from './classData.js'
 import { db } from '../firebaseAdmin.js'

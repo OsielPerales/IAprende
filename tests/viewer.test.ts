@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 vi.mock('../src/lib/firebase', () => ({ auth: {}, db: {} }))
-vi.mock('../src/lib/ai', () => ({ AI_CLAUDE_URL: '', getAdaptiveRecommendation: vi.fn() }))
+vi.mock('../src/lib/ai', () => ({ AI_FUNCTIONS_URL: '', getAdaptiveRecommendation: vi.fn() }))
 import { StudentBlockView } from '../src/pages/CursoViewer'
 const props: any = { quizAnswers: {}, onQuizAnswer: () => {}, onQuizSubmit: () => {}, isCompleted: false, courseTitle: 'Curso', onContinue: () => {}, progreso: null, onProgresoUpdate: () => {} }
 it('student viewer renders the documented annotated image type', () => {

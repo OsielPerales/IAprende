@@ -3,14 +3,14 @@ import { authenticatedFetch } from '../lib/http'
  * SP2 — Modal de Generación de Cursos desde Lenguaje Natural
  *
  * El maestro describe el tema y el contexto industrial.
- * Claude genera la estructura completa del curso y lo guarda en Firestore.
+ * La IA genera la estructura completa del curso y lo guarda en Firestore.
  * Al terminar navega al editor del nuevo curso.
  */
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Wand2, X, Loader2, Sparkles } from 'lucide-react'
 
-const AI_CLAUDE_URL = import.meta.env.VITE_AI_CLAUDE_URL || ''
+import { AI_FUNCTIONS_URL } from '../lib/ai'
 
 interface Props {
   maestroId: string
@@ -30,7 +30,7 @@ export function CourseGeneratorModal({ maestroId, onClose }: Props) {
     setLoading(true)
     setError(null)
     try {
-      const res = await authenticatedFetch(`${AI_CLAUDE_URL}/generateCourseFromTopicFn`, {
+      const res = await authenticatedFetch(`${AI_FUNCTIONS_URL}/generateCourseFromTopicFn`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -54,7 +54,7 @@ export function CourseGeneratorModal({ maestroId, onClose }: Props) {
     }
   }
 
-  if (!AI_CLAUDE_URL) return <div role="dialog" aria-label="Generación con IA" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-graphite/40">
+  if (!AI_FUNCTIONS_URL) return <div role="dialog" aria-label="Generación con IA" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-graphite/40">
     <div className="bg-white rounded-2xl p-6 max-w-md space-y-4">
       <h2 className="font-serif text-xl">Generación con IA</h2>
       <p>La generación de cursos con IA no está habilitada en esta versión. Puedes crear un curso manualmente y revisar los contenidos de ejemplo.</p>
@@ -73,7 +73,7 @@ export function CourseGeneratorModal({ maestroId, onClose }: Props) {
             </div>
             <div>
               <h2 className="font-serif text-lg text-graphite">Generar curso con IA</h2>
-              <p className="text-xs text-graphite/40">Claude creará la estructura completa</p>
+              <p className="text-xs text-graphite/40">La IA creará la estructura completa</p>
             </div>
           </div>
           <button onClick={onClose} className="p-2 hover:bg-graphite/5 rounded-lg">
@@ -158,7 +158,7 @@ export function CourseGeneratorModal({ maestroId, onClose }: Props) {
 
         {loading && (
           <p className="text-xs text-center text-graphite/40">
-            Claude está diseñando tu curso… esto tarda ~30 segundos
+            La IA está diseñando tu curso…
           </p>
         )}
       </div>

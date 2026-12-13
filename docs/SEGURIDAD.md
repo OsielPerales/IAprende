@@ -42,6 +42,6 @@ Pruebas reproducibles: `npm test` (contratos HTTP, cliente y contenido) y `npm r
 
 Nunca guardes claves IA, tokens, contraseñas, cuentas de servicio ni exportaciones de alumnos en Git. `.env.example` contiene solo marcadores. Los valores `VITE_*` se incorporan al JavaScript público; la configuración web Firebase no es un secreto de servidor.
 
-Configura `ANTHROPIC_API_KEY` con Firebase Secrets/Secret Manager. Las Functions que consumen IA vinculan explícitamente ese secreto en sus opciones. Firebase Admin en Cloud Functions usa credenciales administradas; MCP local puede usar `GOOGLE_APPLICATION_CREDENTIALS` o `FIREBASE_SERVICE_ACCOUNT_JSON` en base64. Base64 no cifra una clave.
+Configura `GEMINI_API_KEY` o `ANTHROPIC_API_KEY` según el [proveedor](PROVEEDORES_IA.md) con Firebase Secrets/Secret Manager. Las Functions que consumen IA vinculan explícitamente ese secreto en sus opciones. Firebase Admin en Cloud Functions usa credenciales administradas; MCP local puede usar `GOOGLE_APPLICATION_CREDENTIALS` o `FIREBASE_SERVICE_ACCOUNT_JSON` en base64. Base64 no cifra una clave.
 
 Si se expone una credencial, revócala/rota en el proveedor y revisa el historial y logs; borrar el último archivo no revoca la clave. No se ejecutaron llamadas pagadas a IA, cambios de IAM ni despliegues en esta revisión.

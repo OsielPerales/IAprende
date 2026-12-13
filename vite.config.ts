@@ -14,7 +14,7 @@ export default defineConfig(({ mode }) => {
     resolve: { alias: review ? ['firebase/app', 'firebase/auth', 'firebase/firestore'].map(name => ({ find: new RegExp('^' + name + '$'), replacement: fileURLToPath(new URL('./src/review/firebase.ts', import.meta.url)) })) : [] },
     define: {
       'import.meta.env.VITE_BUILD_SHA': JSON.stringify(sha),
-      ...(review ? { 'import.meta.env.VITE_USE_EMULATORS': JSON.stringify('false'), 'import.meta.env.VITE_AI_PROXY_URL': JSON.stringify('demo'), 'import.meta.env.VITE_AI_CLAUDE_URL': JSON.stringify('') } : {}),
+      ...(review ? { 'import.meta.env.VITE_USE_EMULATORS': JSON.stringify('false'), 'import.meta.env.VITE_AI_PROXY_URL': JSON.stringify('demo'), 'import.meta.env.VITE_AI_FUNCTIONS_URL': JSON.stringify(''), 'import.meta.env.VITE_AI_CLAUDE_URL': JSON.stringify('') } : {}),
     },
     build: { outDir: review ? 'dist-review' : 'dist' },
   }

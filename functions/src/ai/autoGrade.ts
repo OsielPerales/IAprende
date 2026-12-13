@@ -1,7 +1,7 @@
 /**
  * SP1 — Auto-Calificación de Respuestas Abiertas
  *
- * Califica preguntas abiertas con Claude y devuelve score + feedback + confidence.
+ * Califica preguntas abiertas con la IA y devuelve score + feedback + confidence.
  * Si confidence === 'high' el maestro puede aceptar directo; si 'medium'/'low'
  * se muestra la sugerencia para que el maestro la confirme.
  */
@@ -83,7 +83,7 @@ ${questionsBlock}`,
   })
 
   const toolUse = message.content.find(c => c.type === 'tool_use')
-  if (!toolUse || toolUse.type !== 'tool_use') throw new Error('Claude no devolvió resultado estructurado')
+  if (!toolUse || toolUse.type !== 'tool_use') throw new Error('la IA no devolvió resultado estructurado')
 
   const result = toolUse.input as AutoGradeResult
   if (!Number.isFinite(result?.score) || result.score < 0 || result.score > 100 ||

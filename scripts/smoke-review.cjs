@@ -27,7 +27,7 @@ let server, browser
     await page.waitForLoadState('networkidle')
     if (role === 'Administrador') {
       const panel = page.getByRole('region', { name: 'Actividad de IA' })
-      await panel.getByText('Asistente general').waitFor({ timeout: 10000 })
+      await panel.getByText('Asistente general · Gemini').waitFor({ timeout: 10000 })
       const date = panel.getByLabel('Día de actividad en UTC')
       const day = await date.inputValue()
       await date.fill('2020-01-01')

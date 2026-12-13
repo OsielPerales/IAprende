@@ -24,7 +24,7 @@ Consulta [la arquitectura](docs/ARQUITECTURA.md), [la instalación](docs/INSTALA
 | Estado | Zustand y contexto de autenticación |
 | Identidad y datos | Firebase Authentication y Cloud Firestore |
 | Backend | Firebase Cloud Functions v2, Node.js 22, TypeScript |
-| IA | Anthropic SDK en servidor; adaptador compatible con formato OpenAI |
+| IA | [Gemini o Anthropic en servidor](docs/PROVEEDORES_IA.md) |
 | Integración de asistentes | Model Context Protocol (MCP), SDK oficial |
 | Alojamiento | Firebase Hosting |
 
@@ -87,7 +87,7 @@ La protección visual de rutas usa `RoleGuard`; la autorización real de los dat
 
 Las funciones se exportan desde `functions/src/index.ts`. Entre ellas se encuentran `aiProxy`, `autoGradeRespuestaFn`, `generateCourseFromTopicFn`, `queryClassDataFn`, `detectKnowledgeGapsFn`, `getPersonalizedLearningPathFn`, `translateBlockFn`, `dailyDigestFn` y `mcpServer`. La lista y el propósito de cada una están en [arquitectura](docs/ARQUITECTURA.md).
 
-Las claves de Anthropic pertenecen únicamente al servidor. En producción, configura secretos mediante Firebase/Google Cloud Secret Manager y vincúlalos a las funciones que los usan. No guardes claves en el frontend, el repositorio, capturas o archivos `.env.example`.
+Las claves de los proveedores de IA pertenecen únicamente al servidor. En producción, configura secretos mediante Firebase/Google Cloud Secret Manager y vincúlalos a las funciones que los usan. No guardes claves en el frontend, el repositorio, capturas o archivos `.env.example`.
 
 ## Revisión desde el celular
 

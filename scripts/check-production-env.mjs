@@ -8,7 +8,8 @@ export function validateProduction(env) {
   if (env.VITE_APP_ENV !== 'production') errors.push('VITE_APP_ENV debe ser production')
   if (/dev|staging|test|review/i.test(env.VITE_FIREBASE_PROJECT_ID || '')) errors.push('El proyecto Firebase parece de desarrollo')
   if (env.VITE_USE_EMULATORS === 'true') errors.push('Los emuladores deben estar deshabilitados')
-  for (const key of ['VITE_AI_CLAUDE_URL', 'VITE_AI_PROXY_URL']) {
+  env = { ...env, VITE_AI_FUNCTIONS_URL: env.VITE_AI_FUNCTIONS_URL || env.VITE_AI_CLAUDE_URL }
+  for (const key of ['VITE_AI_FUNCTIONS_URL', 'VITE_AI_PROXY_URL']) {
     if (!env[key]?.startsWith('https://') || /localhost|127\.0\.0\.1|demo|example/i.test(env[key])) errors.push(`${key} requiere una URL HTTPS real`)
   }
   return errors

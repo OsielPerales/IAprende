@@ -1,3 +1,4 @@
+import { providerSecret } from './ai/provider.js'
 /** Authenticated HTTP APIs; scheduled jobs use their managed service identity. */
 import { onRequest } from 'firebase-functions/v2/https'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
@@ -15,7 +16,7 @@ import { protectedPost, requireStaff, requireAdmin, instructorId, text, document
 
 import { requireGradingAccess, requireTeachingAccess } from './security/teaching.js'
 
-const options = { timeoutSeconds: 60, secrets: ['ANTHROPIC_API_KEY'], maxInstances: 5 }
+const options = { timeoutSeconds: 60, secrets: [providerSecret()], maxInstances: 5 }
 export const aiProxy = onRequest(options, handleAiProxy)
 export const autoGradeRespuestaFn = onRequest(options, protectedPost(async (body, who, spend) => {
   requireStaff(who)
@@ -69,6 +70,6 @@ export const executePromptFn = onRequest(options, protectedPost(async (body, _wh
 }))
 export const dailyDigestFn = onSchedule({
   schedule: '0 7 * * *', timeZone: 'America/Mexico_City', timeoutSeconds: 300,
-  secrets: ['ANTHROPIC_API_KEY'], maxInstances: 1,
+  secrets: [providerSecret()], maxInstances: 1,
 }, async () => { await runDailyDigest() })
 export const mcpServer = onRequest({ ...options, timeoutSeconds: 540, memory: '512MiB' }, handleMcpHttp)

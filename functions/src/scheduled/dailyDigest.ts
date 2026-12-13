@@ -2,7 +2,7 @@
  * SP6 — Digest Diario Inteligente para Maestros
  *
  * Cloud Scheduler trigger (diario 7 AM UTC-6).
- * Para cada maestro, genera un resumen personalizado con Claude
+ * Para cada maestro, genera un resumen personalizado con la IA
  * y lo escribe en la colección `notificaciones`.
  */
 import { classData } from '../ai/classData.js'
@@ -39,7 +39,7 @@ export async function runDailyDigest(): Promise<void> {
       const notification = db.collection('notificaciones').doc(`digest_${maestroId}_${localDay}`)
       if ((await notification.get()).exists) return
 
-      // Generate digest with Claude
+      // Generate digest with la IA
       const message = await runAI('digest', {
         messages: [{
           role: 'user',
@@ -67,7 +67,7 @@ Escribe en 2-3 oraciones. Sé motivador, específico con los números, y sugiere
         created_at: new Date().toISOString(),
       })
     } catch (err) {
-      console.error(`[dailyDigest] Error para maestro ${maestroId}:`, err)
+      console.error('[dailyDigest] No se pudo generar un resumen')
     }
   })
 

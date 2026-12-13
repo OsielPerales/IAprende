@@ -1,12 +1,13 @@
 vi.mock('../functions/src/ai/usage.js', () => ({ recordUsage: vi.fn() }))
-import { beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 const fake = vi.hoisted(() => ({ collection: vi.fn(), message: vi.fn() }))
 vi.mock('../functions/src/firebaseAdmin.js', () => ({ db: { collection: fake.collection } }))
 vi.mock('../functions/src/ai/anthropicClient.js', () => ({ getAnthropic: () => ({ messages: { create: fake.message } }) }))
 import { queryClassData } from '../functions/src/ai/analyticsQuery.js'
 import { evaluatePrompt, executePrompt } from '../functions/src/ai/promptSimulator.js'
 const snapshot = (items: any[]) => ({ docs: items.map((data, n) => ({ id: data.id ?? String(n), data: () => data })), empty: !items.length })
-beforeEach(() => { vi.clearAllMocks(); fake.message.mockResolvedValue({ content: [{ type: 'text', text: 'Respuesta' }] }) })
+afterEach(() => vi.unstubAllEnvs())
+beforeEach(() => { vi.stubEnv('AI_PROVIDER', 'anthropic'); vi.clearAllMocks(); fake.message.mockResolvedValue({ content: [{ type: 'text', text: 'Respuesta' }] }) })
 it('empty group roster returns a useful result without an invalid empty in query or AI charge', async () => {
   fake.collection.mockImplementation((name: string) => ({
     where: () => ({ get: async () => snapshot(name === 'grupos' ? [{ id: 'g', nombre: 'Grupo' }] : []) }),

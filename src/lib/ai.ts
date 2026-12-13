@@ -14,10 +14,9 @@ import { authenticatedFetch } from './http'
 
 // URL del proxy backend (Firebase Function) — NUNCA una clave de API aquí
 const AI_PROXY_URL = import.meta.env.VITE_AI_PROXY_URL || ''
-const AI_MODEL = import.meta.env.VITE_AI_MODEL || 'gpt-4o-mini'
 
-// URL de las nuevas Cloud Functions Claude (SP1-SP7)
-export const AI_CLAUDE_URL = import.meta.env.VITE_AI_CLAUDE_URL || ''
+// URL de las nuevas Cloud Functions de IA (SP1-SP7)
+export const AI_FUNCTIONS_URL = (import.meta.env.VITE_AI_FUNCTIONS_URL || import.meta.env.VITE_AI_CLAUDE_URL || '').replace(/\/$/, '')
 
 export const isDemoAI = !AI_PROXY_URL || AI_PROXY_URL === 'demo'
 
@@ -69,7 +68,6 @@ export async function askTutor(
             'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-            model: AI_MODEL,
             messages: [
                 {
                     role: 'system',
@@ -184,7 +182,6 @@ export async function generateQuiz(
             'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-            model: AI_MODEL,
             messages: [
                 {
                     role: 'system',
@@ -252,7 +249,6 @@ export async function generateTLDR(htmlContent: string): Promise<string[]> {
             'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-            model: AI_MODEL,
             messages: [
                 {
                     role: 'system',
@@ -375,7 +371,6 @@ export async function generateSimulator(
             'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-            model: AI_MODEL,
             messages: [
                 {
                     role: 'system',
@@ -413,7 +408,7 @@ Devuelve SOLO un JSON válido:
     return JSON.parse(data.choices[0].message.content) as GeneratedSimulator
 }
 
-// ── Recomendaciones Adaptativas (SP5: Claude-powered when configured) ──────────
+// ── Recomendaciones Adaptativas (SP5: AI-powered when configured) ──────────
 
 export interface AdaptiveRecommendation {
     source?: 'model' | 'local'
@@ -431,10 +426,10 @@ export async function getAdaptiveRecommendation(
     alumnoId?: string,
     cursoId?: string
 ): Promise<AdaptiveRecommendation> {
-    // SP5: Live mode — call Claude Cloud Function for personalized recommendation
-    if (AI_CLAUDE_URL && alumnoId && cursoId) {
+    // SP5: Live mode — call Cloud Function for personalized recommendation
+    if (AI_FUNCTIONS_URL && alumnoId && cursoId) {
         try {
-            const res = await authenticatedFetch(`${AI_CLAUDE_URL}/getPersonalizedLearningPathFn`, {
+            const res = await authenticatedFetch(`${AI_FUNCTIONS_URL}/getPersonalizedLearningPathFn`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ alumnoId, cursoId, recentScore: score, courseTitle, quizTitle }),

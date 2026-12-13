@@ -11,7 +11,7 @@ import { generateCourseFromTopic } from '../../ai/courseGenerator.js'
 export const AI_TOOLS: Tool[] = [
   {
     name: 'auto_grade_open_answer',
-    description: 'Grade an open-ended quiz response using Claude AI. Returns score (0-100), feedback for the student, and confidence level.',
+    description: 'Grade an open-ended quiz response using AI. Returns score (0-100), feedback for the student, and confidence level.',
     inputSchema: {
       type: 'object',
       properties: {

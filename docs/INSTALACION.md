@@ -6,7 +6,7 @@
 - Java 17+ para el emulador incluido (CI usa Java 21).
 - npm compatible con los archivos `package-lock.json`.
 - Cuenta y proyecto Firebase con Authentication, Firestore, Hosting y Cloud Functions habilitados para las funciones que se vayan a usar.
-- Para generar las capacidades de IA: clave de Anthropic guardada en el entorno servidor, además de la configuración Firebase.
+- Para generar las capacidades de IA: clave del proveedor elegido guardada en el entorno servidor, además de la configuración Firebase.
 
 La región Firebase y el plan de facturación pueden afectar la disponibilidad y costo de Functions/Cloud Scheduler. Confirma estos requisitos en el proyecto Firebase de destino.
 
@@ -39,8 +39,8 @@ Completa `.env.local` con la configuración de la aplicación web que obtuviste 
 | `VITE_FIREBASE_MESSAGING_SENDER_ID` | Remitente Firebase |
 | `VITE_FIREBASE_APP_ID` | ID de la aplicación web |
 | `VITE_AI_PROXY_URL` | URL opcional de la función proxy |
-| `VITE_AI_CLAUDE_URL` | URL base opcional de funciones de IA |
-| `VITE_AI_MODEL` | Nombre de modelo que espera el cliente legado del proxy |
+| `VITE_AI_FUNCTIONS_URL` | URL base opcional de funciones de IA |
+
 | `VITE_MAIN_APP_URL` | URL de retorno a la app principal |
 
 Los identificadores de cliente Firebase no sustituyen reglas de seguridad. Las variables con prefijo `VITE_` se publican dentro del bundle del navegador. No pongas contraseñas, tokens privados ni claves de cuenta de servicio en ellas.
@@ -67,6 +67,7 @@ El build del frontend ejecuta `tsc` y después Vite. Functions y MCP compilan co
 
 Configura secretos para el entorno servidor usando Secret Manager/Firebase Secrets y vincúlalos explícitamente a las Functions que los consumen. Variables de desarrollo comunes:
 
+- [Selección de proveedor](PROVEEDORES_IA.md) mediante `AI_PROVIDER`. Gemini usa `GEMINI_API_KEY`.
 - `ANTHROPIC_API_KEY`: clave privada del proveedor Anthropic.
 - `ANTHROPIC_MODEL`: modelo servidor (el código tiene un default, configurable por entorno).
 - `GOOGLE_APPLICATION_CREDENTIALS`: ruta local a una cuenta de servicio limitada, si se requiere localmente.
@@ -95,6 +96,6 @@ El frontend envía ID token Firebase en Authorization. Un cliente MCP HTTP requi
 
 - **La página carga pero no hay sesión:** verifica los proveedores habilitados de Auth y los valores `VITE_FIREBASE_*`.
 - **`permission-denied`:** comprueba que el usuario tenga un documento de perfil con rol válido y que las reglas permitan esa operación. Los guardas visuales no amplían permisos de Firestore.
-- **La llamada de IA devuelve 500:** verifica el secreto Anthropic asignado, la URL de la Function y el formato del cuerpo; consulta logs de Functions sin registrar claves o datos sensibles.
+- **La llamada de IA devuelve 500:** verifica el secreto del proveedor asignado, la URL de la Function y el formato del cuerpo; consulta logs de Functions sin registrar claves o datos sensibles.
 - **No aparece una ruta al recargar:** Hosting debe conservar la reescritura `**` → `/index.html` indicada en `firebase.json`.
 - **La app compila pero apunta al proyecto equivocado:** revisa `.firebaserc` y variables `.env.local` antes de desplegar.

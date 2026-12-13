@@ -75,6 +75,18 @@ export async function generateCourseFromTopic(
                 tipo: { type: 'string', enum: ['texto', 'cuestionario'] },
                 contenido: {
                   type: 'object',
+                  properties: {
+                    html: { type: 'string' }, titulo: { type: 'string' },
+                    preguntas: { type: 'array', items: {
+                      type: 'object', required: ['id', 'texto', 'tipo', 'puntos'],
+                      properties: {
+                        id: { type: 'string' }, texto: { type: 'string' },
+                        tipo: { type: 'string', enum: ['opcion_multiple', 'abierta'] },
+                        puntos: { type: 'integer' }, correcta: { type: 'integer' },
+                        opciones: { type: 'array', items: { type: 'string' } },
+                      },
+                    } },
+                  },
                   description: 'Para texto: {html: string}. Para cuestionario: {titulo: string, preguntas: [{id,texto,tipo,opciones?,correcta?,puntos}]}',
                 },
               },
@@ -104,7 +116,7 @@ El contenido debe ser práctico, orientado al trabajador de piso, con ejemplos r
   })
 
   const toolUse = message.content.find(c => c.type === 'tool_use')
-  if (!toolUse || toolUse.type !== 'tool_use') throw new Error('Claude no generó estructura de curso')
+  if (!toolUse || toolUse.type !== 'tool_use') throw new Error('la IA no generó estructura de curso')
 
   const generated = validateCourse(toolUse.input, numBloques)
 

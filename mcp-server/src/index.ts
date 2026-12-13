@@ -13,7 +13,8 @@
  *       "command": "node",
  *       "args": ["/absolute/path/to/mcp-server/lib/index.js"],
  *       "env": {
- *         "ANTHROPIC_API_KEY": "sk-ant-...",
+ *         "AI_PROVIDER": "gemini",
+ *         "GEMINI_API_KEY": "<server-only>",
  *         "FIREBASE_SERVICE_ACCOUNT_JSON": "<base64-encoded-service-account>"
  *       }
  *     }
@@ -29,7 +30,7 @@ import {
   ListResourcesRequestSchema,
   ReadResourceRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js'
-import Anthropic from '@anthropic-ai/sdk'
+import { handleAiTool } from './generated-ai/mcp/tools/aiTools.js'
 
 // ── Firebase Admin init ───────────────────────────────────────────────────────
 if (!admin.apps.length) {
@@ -45,7 +46,7 @@ if (!admin.apps.length) {
 }
 
 const db = admin.firestore()
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+
 
 // ── Tool definitions ──────────────────────────────────────────────────────────
 const TOOLS = [
@@ -70,7 +71,7 @@ const TOOLS = [
   },
   {
     name: 'auto_grade_open_answer',
-    description: 'Grade an open-ended response using Claude AI',
+    description: 'Grade an open-ended response using the configured AI provider',
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -136,7 +137,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const result = await dispatchTool(name, args as Record<string, unknown>)
     return { content: [{ type: 'text' as const, text: result }] }
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err)
+    const msg = 'No se pudo completar la operación MCP.'
     return { content: [{ type: 'text' as const, text: `Error: ${msg}` }], isError: true }
   }
 })
@@ -192,63 +193,10 @@ async function dispatchTool(name: string, args: Record<string, unknown>): Promis
       return JSON.stringify(rosters, null, 2)
     }
 
-    case 'auto_grade_open_answer': {
-      const { respuesta_id, rubric } = args as { respuesta_id: string; rubric?: string }
-      const respDoc = await db.collection('respuestas').doc(respuesta_id).get()
-      const respuesta = respDoc.data()!
-      const bloqueDoc = await db.collection('bloques').doc(respuesta.bloque_id).get()
-      const preguntas = ((bloqueDoc.data()?.contenido as any)?.preguntas ?? []) as any[]
-      const openItems = preguntas.filter(p => p.tipo === 'abierta').map(p => ({
-        pregunta: p.texto, respuestaAlumno: String(respuesta.respuestas[p.id] ?? ''), puntos: p.puntos ?? 0,
-      }))
-      if (openItems.length === 0) return JSON.stringify({ error: 'No open-ended questions found' })
-
-      const msg = await anthropic.messages.create({
-        model: 'claude-sonnet-4-6', max_tokens: 500,
-        tools: [{
-          name: 'grade', description: 'Grade result',
-          input_schema: { type: 'object' as const, properties: { score: { type: 'number' }, feedback: { type: 'string' }, confidence: { type: 'string', enum: ['high', 'medium', 'low'] } }, required: ['score', 'feedback', 'confidence'] },
-        }],
-        tool_choice: { type: 'any' },
-        messages: [{ role: 'user', content: `Califica estas respuestas abiertas de capacitación industrial.\n${rubric ? `Rúbrica: ${rubric}\n` : ''}${openItems.map((q, i) => `P${i + 1}: ${q.pregunta}\nRespuesta: ${q.respuestaAlumno}`).join('\n')}` }],
-      })
-      const tu = msg.content.find(c => c.type === 'tool_use')
-      return JSON.stringify(tu?.type === 'tool_use' ? tu.input : { error: 'No result' }, null, 2)
-    }
-
-    case 'answer_instructor_query': {
-      const { query, maestro_id } = args as { query: string; maestro_id: string }
-      const gruposSnap = await db.collection('grupos').where('maestro_id', '==', maestro_id).get()
-      const msg = await anthropic.messages.create({
-        model: 'claude-haiku-4-5-20251001', max_tokens: 300,
-        messages: [{ role: 'user', content: `Eres asistente de iAprende. El instructor tiene ${gruposSnap.size} grupos. Pregunta: ${query}` }],
-      })
-      return msg.content[0]?.type === 'text' ? msg.content[0].text : 'Sin respuesta'
-    }
-
-    case 'generate_course_from_topic': {
-      const { topic, industry_context, maestro_id, num_bloques = 4 } = args as any
-      const msg = await anthropic.messages.create({
-        model: 'claude-sonnet-4-6', max_tokens: 3000,
-        tools: [{
-          name: 'course', description: 'Course structure',
-          input_schema: { type: 'object' as const, properties: { titulo: { type: 'string' }, descripcion: { type: 'string' }, bloques: { type: 'array', items: { type: 'object', properties: { tipo: { type: 'string' }, contenido: { type: 'object' } } } } }, required: ['titulo', 'descripcion', 'bloques'] },
-        }],
-        tool_choice: { type: 'any' },
-        messages: [{ role: 'user', content: `Genera un curso de ${num_bloques} bloques sobre "${topic}" para "${industry_context}". Incluye bloques de texto HTML y un cuestionario final.` }],
-      })
-      const tu = msg.content.find(c => c.type === 'tool_use')
-      if (!tu || tu.type !== 'tool_use') return JSON.stringify({ error: 'Generation failed' })
-      const generated = tu.input as any
-      const batch = db.batch()
-      const cursoRef = db.collection('cursos').doc()
-      batch.set(cursoRef, { titulo: generated.titulo, descripcion: generated.descripcion, maestro_id, publicado: false, created_at: new Date().toISOString(), generado_por_ia: true })
-      generated.bloques.forEach((b: any, i: number) => {
-        batch.set(db.collection('bloques').doc(), { curso_id: cursoRef.id, orden: i + 1, tipo: b.tipo, contenido: b.contenido, created_at: new Date().toISOString() })
-      })
-      await batch.commit()
-      return JSON.stringify({ cursoId: cursoRef.id, titulo: generated.titulo, bloquesCount: generated.bloques.length }, null, 2)
-    }
+    case 'auto_grade_open_answer':
+    case 'answer_instructor_query':
+    case 'generate_course_from_topic':
+      return handleAiTool(name, args)
 
     case 'submit_grade': {
       const { respuesta_id, calificacion, feedback } = args as { respuesta_id: string; calificacion: number; feedback?: string }

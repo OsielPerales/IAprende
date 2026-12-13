@@ -47,7 +47,7 @@ export function createMcpServer(): Server {
 
       return { content: [{ type: 'text' as const, text: result }] }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err)
+      const msg = 'No se pudo completar la operación MCP.'
       return { content: [{ type: 'text' as const, text: `Error: ${msg}` }], isError: true }
     }
   })
@@ -64,7 +64,7 @@ export function createMcpServer(): Server {
       const text = await readResource(uri)
       return { contents: [{ uri, mimeType: 'application/json', text }] }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err)
+      const msg = 'No se pudo completar la operación MCP.'
       return { contents: [{ uri, mimeType: 'text/plain', text: `Error: ${msg}` }] }
     }
   })

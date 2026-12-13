@@ -1,7 +1,7 @@
 import { authenticatedFetch } from '../../lib/http'
 import { useState, useEffect } from 'react'
 import { Save, CheckCircle2, Loader2, Zap, Star } from 'lucide-react'
-import { AI_CLAUDE_URL } from '../../lib/ai'
+import { AI_FUNCTIONS_URL } from '../../lib/ai'
 import type { ProgresoAlumno } from '../../types'
 
 interface ContenidoSimuladorPrompt {
@@ -103,8 +103,8 @@ export function BloqueSimuladorPrompt({ contenido: c, progreso, onProgresoUpdate
         setLoading('evaluando')
         setEvaluacion(null)
         try {
-            if (AI_CLAUDE_URL) {
-                const res = await authenticatedFetch(`${AI_CLAUDE_URL}/evaluatePromptFn`, {
+            if (AI_FUNCTIONS_URL) {
+                const res = await authenticatedFetch(`${AI_FUNCTIONS_URL}/evaluatePromptFn`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ prompt: assemblePrompt(), rubrica: c.rubrica_sistema }),
@@ -136,8 +136,8 @@ export function BloqueSimuladorPrompt({ contenido: c, progreso, onProgresoUpdate
         setLoading('ejecutando')
         setRespuestaIA('')
         try {
-            if (AI_CLAUDE_URL) {
-                const res = await authenticatedFetch(`${AI_CLAUDE_URL}/executePromptFn`, {
+            if (AI_FUNCTIONS_URL) {
+                const res = await authenticatedFetch(`${AI_FUNCTIONS_URL}/executePromptFn`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ prompt: assemblePrompt() }),
@@ -151,7 +151,7 @@ export function BloqueSimuladorPrompt({ contenido: c, progreso, onProgresoUpdate
             }
             // Demo fallback
             await new Promise(r => setTimeout(r, 1200))
-            setRespuestaIA(`[Modo Demo — Vista previa de respuesta]\n\nBasado en tu prompt, una respuesta real incluiría:\n\n• Análisis del proceso "${secciones.instruccion.substring(0, 60)}..."\n• Recomendaciones específicas para el contexto descrito\n• Estructura en el formato solicitado\n\nPara obtener una respuesta real, configura VITE_AI_CLAUDE_URL en tu entorno.`)
+            setRespuestaIA(`[Modo Demo — Vista previa de respuesta]\n\nBasado en tu prompt, una respuesta real incluiría:\n\n• Análisis del proceso "${secciones.instruccion.substring(0, 60)}..."\n• Recomendaciones específicas para el contexto descrito\n• Estructura en el formato solicitado\n\nPara obtener una respuesta real, configura VITE_AI_FUNCTIONS_URL en tu entorno.`)
         } catch {
             setRespuestaIA('Error al ejecutar. Revisa la conexión.')
         }

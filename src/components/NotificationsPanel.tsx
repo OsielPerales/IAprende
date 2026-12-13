@@ -2,7 +2,7 @@
  * SP6 — Panel de Notificaciones Inteligentes
  *
  * Ícono de campana en el navbar con badge de no leídas.
- * Slide-in panel con el digest diario generado por Claude.
+ * Slide-in panel con el digest diario generado por la IA.
  */
 import { useState, useRef, useEffect } from 'react'
 import { Bell, X, CheckCheck } from 'lucide-react'

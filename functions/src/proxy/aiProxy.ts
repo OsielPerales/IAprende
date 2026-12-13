@@ -1,10 +1,3 @@
-/**
- * aiProxy — Migración del proxy OpenAI → Claude API
- *
- * Acepta requests en formato OpenAI (messages[], model, temperature, max_tokens, response_format?)
- * y los traduce a Claude, devolviendo la respuesta en formato OpenAI para que
- * el frontend no necesite cambios en las funciones existentes.
- */
 import { runAI } from '../ai/orchestrator.js'
 import { protectedPost, HttpError } from '../security/http.js'
 
@@ -22,6 +15,7 @@ export const handleAiProxy = protectedPost(async (body, _who, spend) => {
   await spend()
   const response = await runAI('tutor', {
     max_tokens: max_tokens as number,
+    json: (body.response_format as { type?: string } | undefined)?.type === 'json_object',
     ...(system ? { system } : {}), messages: userMsgs,
   })
   const content = response.content.filter(c => c.type === 'text').map(c => c.text).join('\n')

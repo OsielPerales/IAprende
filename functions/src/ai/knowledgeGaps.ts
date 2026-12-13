@@ -113,7 +113,7 @@ Genera un análisis constructivo que ayude al alumno a mejorar. Si el desempeño
   })
 
   const toolUse = message.content.find(c => c.type === 'tool_use')
-  if (!toolUse || toolUse.type !== 'tool_use') throw new Error('Claude no generó el análisis')
+  if (!toolUse || toolUse.type !== 'tool_use') throw new Error('la IA no generó el análisis')
 
   const { gaps, strengths, priorityTopics, summary } = toolUse.input as KnowledgeGapReport
   if (typeof summary !== 'string' || !summary.trim() ||

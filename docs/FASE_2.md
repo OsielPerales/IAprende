@@ -20,7 +20,7 @@
 
 | Comprobación | Resultado local |
 | --- | --- |
-| npm run check | 66 pruebas y compilación de web, Functions y MCP |
+| npm run check | 78 pruebas y compilación de web, Functions y MCP |
 | Firestore en emulador con tests/firestore.rules.test.mjs | 18 pruebas aprobadas |
 | npm run build:review y npm run test:mobile | Compilación y recorrido Chromium con tres perfiles, vista docente a 360, 390, 768 y 1440 px |
 | node scripts/validate-curso-ia-v3.mjs | 33 bloques, 14 tipos y 135 minutos |
@@ -47,12 +47,12 @@ En Administración, abrir **Actividad de IA**, elegir un día UTC y pulsar Actua
 
 | Familia de tareas | Variable de Functions | Límite de salida por tarea en tokens |
 | --- | --- | --- |
-| Evaluación de respuestas y diseño de cursos | ANTHROPIC_REASONING_MODEL | 600 y 3000 |
-| Asistente, simulador y evaluación de prompts | ANTHROPIC_MODEL | Hasta 4000, 1500 y 600 |
-| Consultas, brechas y ruta adaptativa | ANTHROPIC_MODEL | 400, 600 y 400 |
-| Traducción y resumen diario | ANTHROPIC_MODEL | 2000 y 200 |
+| Evaluación de respuestas y diseño de cursos | GEMINI_REASONING_MODEL | 600 y 3000 |
+| Asistente, simulador y evaluación de prompts | GEMINI_MODEL | Hasta 4000, 1500 y 600 |
+| Consultas, brechas y ruta adaptativa | GEMINI_MODEL | 400, 600 y 400 |
+| Traducción y resumen diario | GEMINI_MODEL | 2000 y 200 |
 
-El servidor decide la familia. Sin variables adicionales se mantienen Sonnet para evaluación abierta y diseño, y Haiku para las demás tareas. El cambio abarca las llamadas de Firebase Functions. El servidor MCP independiente conserva su propio cliente.
+Gemini es el proveedor predeterminado. Las funciones y el servidor MCP local comparten código. Consultar la [guía de cambio de proveedor](PROVEEDORES_IA.md) para usar Anthropic.
 
 - Las cuotas HTTP se aplican antes de la inferencia. El orquestador puede repetir una vez la llamada ante un rechazo 429, 503 o 529 si la espera indicada es de hasta tres segundos. Si falta la cabecera espera entre medio segundo y un segundo. Ante tiempo agotado o errores de validación no repite la operación.
 - Cada ejecución intenta sumar sus contadores en un documento de ai_metrics mediante incrementos atómicos. Se midieron 12 escrituras concurrentes en el emulador, con 8 solicitudes de asistente y 4 de evaluación. Los totales fueron 108 tokens de entrada y 120 de salida.

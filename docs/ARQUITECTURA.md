@@ -9,12 +9,12 @@ flowchart LR
   Browser --> Hosting[Firebase Hosting]
   Browser --> HTTP[Cloud Functions v2 HTTP]
   HTTP --> DB
-  HTTP --> Claude[Anthropic API]
+  HTTP --> Orquestador[Gemini o Anthropic]
   MCP[MCP local por stdio] --> DB
-  MCP --> Claude
+  MCP --> Orquestador
   Client[MCP compatible por HTTP] --> MCPHTTP[Cloud Function mcpServer]
   MCPHTTP --> DB
-  MCPHTTP --> Claude
+  MCPHTTP --> Orquestador
 ```
 
 El navegador autentica a las personas mediante Firebase Authentication y lee/escribe datos con el SDK web de Firestore. La aplicación organiza pantallas y vistas en `src/pages`, componentes reutilizables en `src/components` y estado/listeners en `src/store/useStore.ts`. `src/context/AuthContext.tsx` expone el usuario y su rol; `src/App.tsx` conecta rutas con vistas y guardas de rol.
@@ -65,7 +65,7 @@ La estructura exacta de cada documento debe contrastarse con los tipos y operaci
 
 | Exportación | Módulo | Función |
 |---|---|---|
-| `aiProxy` | `proxy/aiProxy.ts` | Adapta solicitudes con forma OpenAI al API de Anthropic |
+| `aiProxy` | `proxy/aiProxy.ts` | Adapta solicitudes con forma OpenAI al proveedor elegido |
 | `autoGradeRespuestaFn` | `ai/autoGrade.ts` | Califica una respuesta abierta con IA |
 | `generateCourseFromTopicFn` | `ai/courseGenerator.ts` | Genera curso desde tema/contexto y puede persistirlo |
 | `queryClassDataFn` | `ai/analyticsQuery.ts` | Contesta preguntas sobre datos de clase |
@@ -81,7 +81,7 @@ Los nombres de exportación son los del código fuente; los nombres de URL de Fi
 
 ## Integración MCP
 
-`functions/src/mcp/` contiene servidor, herramientas de IA, herramientas de lectura/escritura y recursos para la Cloud Function HTTP. `mcp-server/src/index.ts` contiene un servidor stdio independiente para un cliente local. Requiere credenciales de Firebase Admin y clave Anthropic en el entorno del proceso. HTTP expone 14 herramientas y 2 recursos; stdio expone 7 herramientas y 2 recursos. Son catálogos diferentes. HTTP usa Streamable HTTP stateless con respuesta JSON; no implementa OAuth de terceros. El listado y los esquemas exactos de las herramientas están definidos en el arreglo `TOOLS` y sus handlers; revisa el código antes de conceder acceso de escritura.
+`functions/src/mcp/` contiene servidor, herramientas de IA, herramientas de lectura/escritura y recursos para la Cloud Function HTTP. `mcp-server/src/index.ts` contiene un servidor stdio independiente para un cliente local. Requiere credenciales de Firebase Admin y clave del proveedor en el entorno del proceso. HTTP expone 14 herramientas y 2 recursos; stdio expone 7 herramientas y 2 recursos. Son catálogos diferentes. HTTP usa Streamable HTTP stateless con respuesta JSON; no implementa OAuth de terceros. El listado y los esquemas exactos de las herramientas están definidos en el arreglo `TOOLS` y sus handlers; revisa el código antes de conceder acceso de escritura.
 
 ## Build y alojamiento
 

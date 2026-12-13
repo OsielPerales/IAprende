@@ -41,9 +41,9 @@ Puedes combinar componentes cuando ya validaste el alcance. `firebase.json` indi
 
 ## Secretos y funciones
 
-El código vincula `ANTHROPIC_API_KEY` en las opciones de todas las Functions IA, incluido MCP y digest. Define su valor con `firebase functions:secrets:set ANTHROPIC_API_KEY` en el proyecto intencional. Al desplegar funciones que consumen IA, define los secretos en el gestor de secretos del proyecto y configura las opciones de Functions para que los reciban. El código lee `ANTHROPIC_API_KEY` y opcionalmente `ANTHROPIC_MODEL` desde el entorno servidor. La credencial Firebase Admin de Cloud Functions debe provenir del entorno de servicio administrado, no de un archivo JSON subido.
+Las funciones vinculan el secreto del [proveedor seleccionado](PROVEEDORES_IA.md). La credencial de Firebase Admin procede del entorno administrado.
 
-El paquete stdio `mcp-server` requiere credenciales por entorno (cuenta de servicio y Anthropic). Úsalo en una máquina de confianza, limita permisos IAM y evita ejecutar utilidades MCP con datos de producción si no es indispensable.
+El paquete stdio `mcp-server` requiere credenciales por entorno (cuenta de servicio y proveedor). Úsalo en una máquina de confianza, limita permisos IAM y evita ejecutar utilidades MCP con datos de producción si no es indispensable.
 
 ## Verificación posterior
 

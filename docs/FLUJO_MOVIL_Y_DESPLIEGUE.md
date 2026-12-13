@@ -47,8 +47,8 @@ No hay sesión Firebase ni complemento conectado en el entorno de esta revisión
 
 1. Crear/seleccionar un proyecto DEV independiente y registrar una aplicación web.
 2. Habilitar Firestore y Auth (correo y, después, Google); añadir el dominio estable de staging a los dominios autorizados.
-3. Configurar `ANTHROPIC_API_KEY` mediante Firebase Secrets sin publicarla en chat/Git.
-4. Configurar en staging `VITE_APP_ENV=staging`, las variables `VITE_FIREBASE_*` de DEV, `VITE_AI_CLAUDE_URL` y `VITE_AI_PROXY_URL` de sus Functions. `VITE_USE_EMULATORS=false`.
+3. Configurar el [secreto del proveedor de IA](PROVEEDORES_IA.md) mediante Firebase Secrets sin publicarla en chat/Git.
+4. Configurar en staging `VITE_APP_ENV=staging`, las variables `VITE_FIREBASE_*` de DEV, `VITE_AI_FUNCTIONS_URL` y `VITE_AI_PROXY_URL` de sus Functions. `VITE_USE_EMULATORS=false`.
 5. Provisionar administrador/instructor/alumno de prueba desde un entorno de confianza. Revisar los roles privilegiados existentes antes de publicar producción.
 6. Desplegar con `npm run deploy:staging`; el script exige el proyecto explícito y ejecuta pruebas antes de modificar Firebase.
 7. Ejecutar `npm run test:staging` para verificar que los endpoints rechazan solicitudes sin sesión; completar pruebas con los tres roles y una llamada IA controlada.

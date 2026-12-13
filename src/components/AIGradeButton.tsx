@@ -9,7 +9,7 @@ import { authenticatedFetch } from '../lib/http'
 import { useState } from 'react'
 import { BrainCircuit, Loader2 } from 'lucide-react'
 
-const AI_CLAUDE_URL = import.meta.env.VITE_AI_CLAUDE_URL || ''
+import { AI_FUNCTIONS_URL } from '../lib/ai'
 
 interface AIGradeResult {
   score: number
@@ -40,14 +40,14 @@ export function AIGradeButton({ respuestaId, onSuggestion }: Props) {
   const [result, setResult] = useState<AIGradeResult | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  if (!AI_CLAUDE_URL) return null
+  if (!AI_FUNCTIONS_URL) return null
 
   const handleGrade = async () => {
     setLoading(true)
     setError(null)
     setResult(null)
     try {
-      const res = await authenticatedFetch(`${AI_CLAUDE_URL}/autoGradeRespuestaFn`, {
+      const res = await authenticatedFetch(`${AI_FUNCTIONS_URL}/autoGradeRespuestaFn`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ respuestaId }),
@@ -69,7 +69,7 @@ export function AIGradeButton({ respuestaId, onSuggestion }: Props) {
         onClick={handleGrade}
         disabled={loading}
         className="flex items-center gap-1 px-2 py-1 rounded-lg bg-cobalt/10 text-cobalt hover:bg-cobalt/20 transition-colors text-xs font-medium disabled:opacity-50"
-        title="Calificar con IA (Claude)"
+        title="Calificar con IA"
       >
         {loading
           ? <Loader2 className="w-3 h-3 animate-spin" />

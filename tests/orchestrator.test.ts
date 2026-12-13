@@ -9,6 +9,7 @@ const response = { content: [{ type: 'text', text: 'respuesta privada' }], usage
 const busy = { status: 529, headers: new Headers({ 'retry-after': '0' }) }
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.stubEnv('AI_PROVIDER', 'anthropic')
   vi.stubEnv('ANTHROPIC_MODEL', 'fast')
   vi.stubEnv('ANTHROPIC_REASONING_MODEL', 'reason')
   fake.create.mockResolvedValue(response)

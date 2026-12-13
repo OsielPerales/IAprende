@@ -11,7 +11,7 @@ import { TutorWidget } from '../components/TutorWidget'
 import { TLDRWidget } from '../components/TLDRWidget'
 import { AdaptiveResult } from '../components/AdaptiveResult'
 import { ImagenConCallouts } from '../components/ImagenConCallouts'
-import { AI_CLAUDE_URL } from '../lib/ai'
+import { AI_FUNCTIONS_URL } from '../lib/ai'
 import { BloquePortada } from '../components/bloques/BloquePortada'
 import { BloqueInfografia } from '../components/bloques/BloqueInfografia'
 import { BloqueTarjetasFlip } from '../components/bloques/BloqueTarjetasFlip'
@@ -357,10 +357,10 @@ function TextoBlock({ html, bloqueId }: { html: string; bloqueId: string }) {
     const handleLevelChange = async (next: TranslationLevel) => {
         setLevel(next)
         setError(null)
-        if (next === 'same' || cache[next] || !AI_CLAUDE_URL) return
+        if (next === 'same' || cache[next] || !AI_FUNCTIONS_URL) return
         setLoading(true)
         try {
-            const res = await authenticatedFetch(`${AI_CLAUDE_URL}/translateBlockFn`, {
+            const res = await authenticatedFetch(`${AI_FUNCTIONS_URL}/translateBlockFn`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ bloqueId, simplifyLevel: next }),
@@ -378,7 +378,7 @@ function TextoBlock({ html, bloqueId }: { html: string; bloqueId: string }) {
 
     return (
         <div className="p-4 md:p-6 student-content">
-            {AI_CLAUDE_URL && (
+            {AI_FUNCTIONS_URL && (
                 <div className="flex items-center gap-2 mb-4">
                     <Languages className="w-4 h-4 text-graphite/30 flex-shrink-0" />
                     <div className="flex items-center gap-1 bg-cream rounded-xl p-1 border border-graphite/8">

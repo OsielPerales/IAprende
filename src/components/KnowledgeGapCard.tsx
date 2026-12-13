@@ -10,7 +10,7 @@ import { useState } from 'react'
 import { BrainCircuit, TrendingUp, TrendingDown, Target, RefreshCw, Loader2 } from 'lucide-react'
 import type { AlumnoAnalytics } from '../types'
 
-const AI_CLAUDE_URL = import.meta.env.VITE_AI_CLAUDE_URL || ''
+import { AI_FUNCTIONS_URL } from '../lib/ai'
 
 interface Props {
   alumnoId: string
@@ -23,11 +23,11 @@ export function KnowledgeGapCard({ alumnoId, analytics, onRefresh }: Props) {
   const [refreshing, setRefreshing] = useState(false)
 
   const handleRefresh = async () => {
-    if (!AI_CLAUDE_URL || refreshing) return
+    if (!AI_FUNCTIONS_URL || refreshing) return
     setError('')
     setRefreshing(true)
     try {
-      const res = await authenticatedFetch(`${AI_CLAUDE_URL}/detectKnowledgeGapsFn`, {
+      const res = await authenticatedFetch(`${AI_FUNCTIONS_URL}/detectKnowledgeGapsFn`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ alumnoId }),
@@ -54,7 +54,7 @@ export function KnowledgeGapCard({ alumnoId, analytics, onRefresh }: Props) {
         <p className="text-xs text-graphite/40 font-mono">
           Completa tu primera evaluación para ver tu análisis personalizado.
         </p>
-        {AI_CLAUDE_URL && (
+        {AI_FUNCTIONS_URL && (
           <button
             onClick={handleRefresh}
             disabled={refreshing}
@@ -79,7 +79,7 @@ export function KnowledgeGapCard({ alumnoId, analytics, onRefresh }: Props) {
           </div>
           <h3 className="font-medium text-graphite text-sm">Tu análisis de aprendizaje</h3>
         </div>
-        {AI_CLAUDE_URL && (
+        {AI_FUNCTIONS_URL && (
           <button
             onClick={handleRefresh}
             disabled={refreshing}

@@ -1,9 +1,9 @@
 import { grade } from '../grade.js'
 /**
- * SP5 — Ruta de Aprendizaje Adaptativa Real (Claude)
+ * SP5 — Ruta de Aprendizaje Adaptativa Real (la IA)
  *
  * Reemplaza la lógica determinista de getAdaptiveRecommendation con una
- * recomendación real de Claude basada en el historial completo del alumno.
+ * recomendación real de la IA basada en el historial completo del alumno.
  */
 import { db } from '../firebaseAdmin.js'
 import { runAI } from './orchestrator.js'
