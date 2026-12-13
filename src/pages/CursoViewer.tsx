@@ -1,3 +1,4 @@
+import { grade } from '../lib/grade'
 import { authenticatedFetch } from '../lib/http'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
@@ -93,7 +94,20 @@ export function CursosAlumno() {
 export function CursoViewer({ cursoId }: { cursoId: string }) {
     const { cursos, bloques, respuestas, submitRespuesta, loadProgresoAlumno, upsertProgresoAlumno } = useStore()
     const { user } = useAuth()
+    const [saving, setSaving] = useState(false)
+    const [warning, setWarning] = useState('')
     const [currentIndex, setCurrentIndex] = useState(0)
+    const resumeKey = JSON.stringify(['iaprende', user?.id, cursoId])
+    const [restored, setRestored] = useState(false)
+    useEffect(() => {
+        const list = bloques.filter(b => b.curso_id === cursoId)
+        if (!list.length) return
+        if (!restored) {
+            const index = list.findIndex(b => b.id === localStorage.getItem(resumeKey))
+            setCurrentIndex(Math.max(0, index))
+            setRestored(true)
+        } else if (list[currentIndex]) localStorage.setItem(resumeKey, list[currentIndex].id)
+    }, [bloques, cursoId, currentIndex, restored, resumeKey])
     const [completedBlocks, setCompletedBlocks] = useState<Set<string>>(new Set())
     const [quizAnswers, setQuizAnswers] = useState<Record<string, Record<string, number | string>>>({})
     const [progreso, setProgreso] = useState<ProgresoAlumno | null>(null)
@@ -146,14 +160,23 @@ export function CursoViewer({ cursoId }: { cursoId: string }) {
         await handleProgresoUpdate('bloques_completados', [...next])
     }
 
-    const handleQuizSubmit = (bloqueId: string) => {
-        submitRespuesta({
-            bloque_id: bloqueId,
-            alumno_id: user?.id || '',
-            respuestas: quizAnswers[bloqueId] || {},
-            calificacion: null,
-        })
-        markComplete()
+    const entry = respuestas.find(r => r.alumno_id === user?.id && r.bloque_id === currentBlock?.id)
+    const handleQuizSubmit = async (bloqueId: string) => {
+        if (saving || entry || !user) return
+        const answers = quizAnswers[bloqueId] || {}
+        const questions = currentBlock.contenido.preguntas as {id:string}[]
+        if (!questions?.length || questions.some(q => !String(answers[q.id] ?? '').trim())) {
+            setWarning('Contesta todas las preguntas antes de enviar.')
+            return
+        }
+        setSaving(true)
+        setWarning('')
+        try {
+            await submitRespuesta({ bloque_id: bloqueId, alumno_id: user.id, respuestas: answers, calificacion: null })
+            await markComplete()
+        } catch {
+            setWarning('No se pudo confirmar el guardado. Revisa tu conexión y vuelve a intentarlo.')
+        } finally { setSaving(false) }
     }
 
     const goNext = () => setCurrentIndex((i) => Math.min(cursoBloques.length - 1, i + 1))
@@ -211,9 +234,10 @@ export function CursoViewer({ cursoId }: { cursoId: string }) {
                 <div className={`bg-white rounded-2xl shadow-soft border border-graphite/5 overflow-hidden ${currentBlock.tipo === 'portada' ? 'p-0' : ''}`}>
                     <StudentBlockView
                         bloque={currentBlock}
-                        quizAnswers={quizAnswers[currentBlock.id] ?? (respuestas
-                            .filter(r => r.bloque_id === currentBlock.id && r.alumno_id === user?.id)
-                            .sort((a, b) => b.enviado_at.localeCompare(a.enviado_at))[0]?.respuestas as Record<string, number | string>) ?? {}}
+                        key={currentBlock.id}
+                        saving={saving}
+                        manual={entry?.calificacion}
+                        quizAnswers={(entry?.respuestas as Record<string, number | string>) ?? quizAnswers[currentBlock.id] ?? {}}
                         onQuizAnswer={(qId, answer) => {
                             setQuizAnswers((prev) => ({
                                 ...prev,
@@ -221,7 +245,7 @@ export function CursoViewer({ cursoId }: { cursoId: string }) {
                             }))
                         }}
                         onQuizSubmit={() => handleQuizSubmit(currentBlock.id)}
-                        isCompleted={isCompleted}
+                        isCompleted={currentBlock.tipo === 'cuestionario' ? Boolean(entry) : isCompleted}
                         courseTitle={curso.titulo}
                         onContinue={goNext}
                         progreso={progreso}
@@ -230,9 +254,11 @@ export function CursoViewer({ cursoId }: { cursoId: string }) {
                 </div>
             )}
 
+            {warning && <p role="alert" className="text-red-700">{warning}</p>}
+            {saving && <p role="status">Guardando entrega…</p>}
             {/* Navigation */}
             <div className="flex items-center justify-between gap-2">
-                <button onClick={goPrev} disabled={currentIndex === 0} className="btn-secondary gap-2 disabled:opacity-30">
+                <button aria-label="Anterior" onClick={() => { setWarning(''); goPrev() }} disabled={currentIndex === 0} className="btn-secondary gap-2 disabled:opacity-30">
                     <ChevronLeft className="w-4 h-4" />
                     <span className="hidden sm:inline">Anterior</span>
                 </button>
@@ -245,7 +271,11 @@ export function CursoViewer({ cursoId }: { cursoId: string }) {
                 )}
 
                 {currentIndex < cursoBloques.length - 1 ? (
-                    <button onClick={() => { markComplete(); goNext() }} className="btn-primary gap-2">
+                    <button aria-label="Siguiente" disabled={saving} onClick={() => {
+                        setWarning('')
+                        if (currentBlock.tipo !== 'cuestionario') void markComplete()
+                        goNext()
+                    }} className="btn-primary gap-2">
                         <span className="hidden sm:inline">Siguiente</span>
                         <ChevronRight className="w-4 h-4" />
                     </button>
@@ -293,7 +323,7 @@ function CarouselBlock({ imagenes }: { imagenes: { url: string; caption: string 
 }
 
 // ── SP7: Text block with optional AI simplification ──
-function TextoBlock({ html }: { html: string }) {
+function TextoBlock({ html, bloqueId }: { html: string; bloqueId: string }) {
     const [level, setLevel] = useState<TranslationLevel>('same')
     const [cache, setCache] = useState<Partial<Record<TranslationLevel, string>>>({})
     const [loading, setLoading] = useState(false)
@@ -310,7 +340,7 @@ function TextoBlock({ html }: { html: string }) {
             const res = await authenticatedFetch(`${AI_CLAUDE_URL}/translateBlockFn`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ htmlContent: html, level: next }),
+                body: JSON.stringify({ bloqueId, simplifyLevel: next }),
             })
             if (!res.ok) throw new Error(`Error ${res.status}`)
             const data = await res.json()
@@ -363,8 +393,10 @@ function TextoBlock({ html }: { html: string }) {
 
 // ── Student Block View ──
 export function StudentBlockView({
-    bloque, quizAnswers, onQuizAnswer, onQuizSubmit, isCompleted, courseTitle, onContinue, progreso, onProgresoUpdate,
+    saving, manual, bloque, quizAnswers, onQuizAnswer, onQuizSubmit, isCompleted, courseTitle, onContinue, progreso, onProgresoUpdate,
 }: {
+    saving?: boolean
+    manual?: number | null
     bloque: Bloque
     quizAnswers: Record<string, number | string>
     onQuizAnswer: (qId: string, answer: number | string) => void
@@ -393,7 +425,7 @@ export function StudentBlockView({
     // ── Original block types ─────────────────────────────────────────
     if (bloque.tipo === 'imagen') return <div className="p-4 md:p-6"><ImagenConCallouts url={c.url || ''} alt={c.alt || ''} caption={c.caption} cuadros={c.cuadros || []} layout={c.layout || 'completa'} /></div>
 
-    if (bloque.tipo === 'texto') return <TextoBlock html={c.html || ''} />
+    if (bloque.tipo === 'texto') return <TextoBlock bloqueId={bloque.id} html={c.html || ''} />
 
     if (bloque.tipo === 'carrusel') {
         return (
@@ -405,14 +437,7 @@ export function StudentBlockView({
 
     if (bloque.tipo === 'cuestionario') {
         const preguntas: any[] = c.preguntas || []
-        let score: number | null = null
-        if (isCompleted) {
-            const mcq = preguntas.filter((p) => p.tipo === 'opcion_multiple')
-            const total = mcq.reduce((s, p) => s + (p.puntos || 0), 0)
-            const earned = mcq.reduce((s, p) => s + (quizAnswers[p.id] === p.correcta ? (p.puntos || 0) : 0), 0)
-            score = total > 0 ? Math.round((earned / total) * 100) : null
-        }
-
+        const score = isCompleted ? grade(preguntas, { respuestas: quizAnswers, calificacion: manual ?? null }) : null
         return (
             <div className="p-4 md:p-6 student-content">
                 <h3 className="font-serif text-xl text-graphite mb-2">{c.titulo || 'Cuestionario'}</h3>
@@ -464,7 +489,7 @@ export function StudentBlockView({
                 </div>
 
                 {!isCompleted && (
-                    <button onClick={onQuizSubmit} className="btn-primary mt-6 gap-2">
+                    <button disabled={saving} onClick={onQuizSubmit} className="btn-primary mt-6 gap-2">
                         Enviar respuestas <ArrowRight className="w-4 h-4" />
                     </button>
                 )}

@@ -1,3 +1,4 @@
+import { grade } from '../lib/grade'
 import { useState } from 'react'
 import { useStore } from '../store/useStore'
 import { useAuth } from '../context/AuthContext'
@@ -9,7 +10,7 @@ import { AIGradeButton } from '../components/AIGradeButton'
 
 export function GradebookMaestro() {
     const { user } = useAuth()
-    const { grupos, grupoAlumnos, usuarios, cursos, bloques, respuestas, updateRespuesta } = useStore()
+    const { grupos, grupoAlumnos, usuarios, cursos, bloques, respuestas, getCursosDeGrupo, updateRespuesta } = useStore()
     const [expandedGrupo, setExpandedGrupo] = useState<string | null>(null)
     const [expandedBloque, setExpandedBloque] = useState<string | null>(null)
     const [editingGrade, setEditingGrade] = useState<{ rid: string; value: string } | null>(null)
@@ -35,16 +36,12 @@ export function GradebookMaestro() {
                     .map((ga) => usuarios.find((u) => u.id === ga.alumno_id))
                     .filter(Boolean) as typeof usuarios
 
-                // All quiz blocks across all courses
-                const quizBloques = bloques.filter((b) => b.tipo === 'cuestionario')
-
-                // Stats
-                const totalRespuestas = respuestas.filter((r) =>
-                    alumnos.some((a) => a.id === r.alumno_id)
-                ).length
-                const pendientes = respuestas.filter((r) =>
-                    alumnos.some((a) => a.id === r.alumno_id) && r.calificacion === null
-                ).length
+                const assigned = new Set(getCursosDeGrupo(grupo.id).map(c => c.id))
+                const quizBloques = bloques.filter(b => b.tipo === 'cuestionario' && assigned.has(b.curso_id))
+                const quizzes = new Map(quizBloques.map(b => [b.id, b]))
+                const entries = respuestas.filter(r => quizzes.has(r.bloque_id) && alumnos.some(a => a.id === r.alumno_id))
+                const totalRespuestas = entries.length
+                const pendientes = entries.filter(r => grade((quizzes.get(r.bloque_id)?.contenido.preguntas ?? []) as any[], r) === null).length
 
                 return (
                     <div key={grupo.id} className="bg-white rounded-2xl shadow-soft border border-graphite/5 overflow-hidden">
@@ -91,21 +88,7 @@ export function GradebookMaestro() {
                                             const resp = respuestas.find(
                                                 (r) => r.bloque_id === bloque.id && r.alumno_id === alumno.id
                                             )
-                                            // Auto-calc MCQ score
-                                            let nota = resp?.calificacion ?? null
-                                            if (resp && nota === null) {
-                                                const preguntas = content.preguntas || []
-                                                let puntos = 0
-                                                let total = 0
-                                                preguntas.forEach((p: any) => {
-                                                    total += p.puntos || 0
-                                                    if (p.tipo === 'opcion_multiple' && resp.respuestas[p.id] === p.correcta) {
-                                                        puntos += p.puntos || 0
-                                                    }
-                                                })
-                                                const hasOpen = preguntas.some((p: any) => p.tipo === 'abierta')
-                                                nota = !hasOpen && total > 0 ? Math.round((puntos / total) * 100) : null
-                                            }
+                                            const nota = grade(content.preguntas || [], resp)
                                             return { alumno, resp, nota }
                                         })
 

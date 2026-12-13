@@ -109,8 +109,9 @@ export const useStore = create<StoreState>((set, get) => ({
         unsubs.push(onSnapshot(collection(db, 'bloques'), (snap: any) => {
             set({ bloques: snap.docs.map((d: any) => ({ ...d.data(), id: d.id } as Bloque)).sort((a: any, b: any) => a.orden - b.orden) })
         }))
-        unsubs.push(onSnapshot(ownOrAll('respuestas', 'alumno_id'), (snap: any) => {
-            set({ respuestas: snap.docs.map((d: any) => ({ ...d.data(), id: d.id } as CuestionarioRespuesta)) })
+        unsubs.push(onSnapshot(ownOrAll('respuestas', 'alumno_id'), { includeMetadataChanges: true }, (snap: any) => {
+            if (snap.metadata?.hasPendingWrites) return
+            set({ respuestas: snap.docs.map((d: any) => ({ ...d.data(), id: d.id } as CuestionarioRespuesta)).sort((a: CuestionarioRespuesta, b: CuestionarioRespuesta) => b.enviado_at.localeCompare(a.enviado_at)) })
         }))
         // SP4: alumno_analytics
         if (user.rol === 'alumno') {
@@ -255,7 +256,7 @@ export const useStore = create<StoreState>((set, get) => ({
 
     // ── Respuestas ──
     submitRespuesta: async (r) => {
-        await addDoc(collection(db, 'respuestas'), { ...r, enviado_at: new Date().toISOString() })
+        await setDoc(doc(db, 'respuestas', JSON.stringify([r.alumno_id, r.bloque_id])), { ...r, enviado_at: new Date().toISOString() })
     },
     calificarRespuesta: async (id, cal) => {
         await updateDoc(doc(db, 'respuestas', id), { calificacion: cal })

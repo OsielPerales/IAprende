@@ -1,13 +1,14 @@
+import { grade } from '../lib/grade'
 import { useStore } from '../store/useStore'
 import { useAuth } from '../context/AuthContext'
 import { CheckCircle2, Clock, AlertCircle, BookOpen } from 'lucide-react'
 
 export function CalificacionesAlumno() {
     const { user } = useAuth()
-    const { cursos, bloques, respuestas } = useStore()
+    const { getCursosDeAlumno, bloques, respuestas } = useStore()
 
     // Get all quiz blocks for published courses
-    const cursosPublicados = cursos.filter((c) => c.publicado)
+    const cursosPublicados = user ? getCursosDeAlumno(user.id) : []
 
     const data = cursosPublicados.map((curso) => {
         const cursoBloques = bloques.filter((b) => b.curso_id === curso.id).sort((a, b) => a.orden - b.orden)
@@ -20,19 +21,7 @@ export function CalificacionesAlumno() {
             )
             const preguntas = content.preguntas || []
 
-            // Auto-calc grade for MCQ if submitted
-            let calificacion = respuesta?.calificacion
-            if (respuesta && calificacion === null) {
-                let puntos = 0
-                let totalPuntos = 0
-                preguntas.forEach((p: any) => {
-                    totalPuntos += p.puntos || 0
-                    if (p.tipo === 'opcion_multiple' && respuesta.respuestas[p.id] === p.correcta) {
-                        puntos += p.puntos || 0
-                    }
-                })
-                calificacion = totalPuntos > 0 ? Math.round((puntos / totalPuntos) * 100) : null
-            }
+            const calificacion = grade(preguntas, respuesta)
 
             return {
                 bloque,

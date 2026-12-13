@@ -111,7 +111,7 @@ export function CursosMaestro() {
                                     <p className="text-xs text-graphite/30 font-mono mt-1">{bloqueCount} bloque{bloqueCount !== 1 ? 's' : ''}</p>
                                 </div>
                                 <div className="flex items-center gap-2 ml-4">
-                                    <button onClick={() => updateCurso(curso.id, { publicado: !curso.publicado })} className="btn-ghost p-2">
+                                    <button aria-label={curso.publicado ? 'Retirar curso' : 'Publicar curso'} onClick={() => !curso.publicado && !bloqueCount ? alert('Agrega un bloque antes de publicar.') : updateCurso(curso.id, { publicado: !curso.publicado })} className="btn-ghost p-2">
                                         {curso.publicado ? <EyeOff className="w-4 h-4 text-graphite/40" /> : <Eye className="w-4 h-4 text-green-500" />}
                                     </button>
                                     <button onClick={() => { if (confirm('Eliminar este curso?')) deleteCurso(curso.id) }} className="btn-ghost p-2">

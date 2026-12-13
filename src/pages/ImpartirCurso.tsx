@@ -1,3 +1,4 @@
+import { grade } from '../lib/grade'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useStore } from '../store/useStore'
@@ -577,17 +578,7 @@ function LiveResultsPanel({ bloque, grupoId }: { bloque: Bloque; grupoId: string
 
     const alumnoData = alumnos.map((alumno) => {
         const resp = respuestas.find((r) => r.bloque_id === bloque.id && r.alumno_id === alumno.id)
-        let nota: number | null = resp?.calificacion ?? null
-        if (resp && nota === null && bloque.tipo === 'cuestionario') {
-            const preguntas = c.preguntas || []
-            let puntos = 0; let total = 0
-            preguntas.forEach((p: any) => {
-                total += p.puntos || 0
-                if (p.tipo === 'opcion_multiple' && resp.respuestas[p.id] === p.correcta) puntos += p.puntos || 0
-            })
-            const hasOpen = preguntas.some((p: any) => p.tipo === 'abierta')
-            nota = !hasOpen && total > 0 ? Math.round((puntos / total) * 100) : null
-        }
+        const nota = grade(c.preguntas || [], resp)
         return { alumno, resp, nota }
     })
 
@@ -733,6 +724,7 @@ export function ImpartirCurso({ cursoId }: { cursoId: string }) {
     const curso = cursos.find((c) => c.id === cursoId)
     const cursoBloques = bloques.filter((b) => b.curso_id === cursoId).sort((a, b) => a.orden - b.orden)
 
+    const [panel, setPanel] = useState<'curso' | 'indice' | 'docente'>('curso')
     const [currentIndex, setCurrentIndex] = useState(0)
     const [activeTab, setActiveTab] = useState<'notas' | 'ejemplos' | 'resultados'>('notas')
     const [activeGrupoId, setActiveGrupoId] = useState<string | null>(null)
@@ -796,7 +788,7 @@ export function ImpartirCurso({ cursoId }: { cursoId: string }) {
     ]
 
     return (
-        <div className="flex flex-col h-[calc(100vh-80px)] overflow-hidden">
+        <div className="flex flex-col h-dvh overflow-hidden">
 
             {/* ── Top bar ── */}
             <div className="flex-shrink-0 bg-white border-b border-graphite/8 px-4 py-2.5 flex items-center gap-3">
@@ -814,7 +806,7 @@ export function ImpartirCurso({ cursoId }: { cursoId: string }) {
                         return (
                             <button
                                 key={b.id}
-                                onClick={() => setCurrentIndex(i)}
+                                onClick={() => { setCurrentIndex(i); setPanel('curso') }}
                                 className={`flex-shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${isActive ? color : 'text-graphite/30 hover:text-graphite/60 hover:bg-cream'}`}
                                 title={nombre}
                             >
@@ -847,11 +839,18 @@ export function ImpartirCurso({ cursoId }: { cursoId: string }) {
                 </span>
             </div>
 
+            <nav className="lg:hidden flex bg-white border-b" aria-label="Panel de impartición">
+                {(['indice','curso','docente'] as const).map((id,i) =>
+                    <button key={id} aria-pressed={panel === id} onClick={() => setPanel(id)}
+                        className={`flex-1 min-h-12 text-sm ${panel === id ? 'bg-cobalt text-white' : ''}`}>
+                        {['Índice','Lección','Docente'][i]}
+                    </button>)}
+            </nav>
             {/* ── 3-column layout ── */}
             <div className="flex-1 flex overflow-hidden">
 
                 {/* LEFT: Block index sidebar */}
-                <aside className="w-52 flex-shrink-0 bg-white border-r border-graphite/8 flex flex-col overflow-hidden">
+                <aside className={`${panel === 'indice' ? 'flex' : 'hidden'} lg:flex w-full lg:w-52 flex-shrink-0 bg-white border-r border-graphite/8 flex-col overflow-hidden`}>
                     <div className="flex-1 overflow-y-auto p-2 space-y-0.5">
                         <p className="text-[10px] text-graphite/30 font-mono px-2 py-1.5 uppercase tracking-wider truncate">{curso.titulo}</p>
                         {cursoBloques.map((b, i) => {
@@ -864,7 +863,7 @@ export function ImpartirCurso({ cursoId }: { cursoId: string }) {
                                 <button
                                     key={b.id}
                                     ref={isActive ? activeBlockRef : null}
-                                    onClick={() => setCurrentIndex(i)}
+                                    onClick={() => { setCurrentIndex(i); setPanel('curso') }}
                                     className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-left transition-all group ${isActive ? 'bg-orange/8 shadow-sm' : isNext ? 'bg-cobalt/5 text-graphite/60 hover:bg-cream' : 'text-graphite/50 hover:bg-cream hover:text-graphite'}`}
                                 >
                                     <div className={`w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 ${isActive ? color : isNext ? 'bg-cobalt/10 text-cobalt/50' : 'bg-graphite/5 text-graphite/25 group-hover:bg-graphite/10'}`}>
@@ -902,7 +901,7 @@ export function ImpartirCurso({ cursoId }: { cursoId: string }) {
                 </aside>
 
                 {/* CENTER: Student-view content */}
-                <main className="flex-1 overflow-y-auto bg-cream/30">
+                <main className={`${panel === 'curso' ? 'block' : 'hidden'} lg:block flex-1 min-w-0 overflow-y-auto bg-cream/30`}>
                     <div className="max-w-2xl mx-auto p-6 space-y-5">
                         {/* Block badge + next preview */}
                         <div className="flex items-center justify-between">
@@ -946,7 +945,7 @@ export function ImpartirCurso({ cursoId }: { cursoId: string }) {
                 </main>
 
                 {/* RIGHT: Teacher panel */}
-                <aside className="w-80 flex-shrink-0 bg-white border-l border-graphite/8 flex flex-col overflow-hidden">
+                <aside className={`${panel === 'docente' ? 'flex' : 'hidden'} lg:flex w-full lg:w-80 flex-shrink-0 bg-white border-l border-graphite/8 flex-col overflow-hidden`}>
                     {/* Tabs */}
                     <div className="flex border-b border-graphite/8 flex-shrink-0">
                         {tabMap.map(({ key, label, icon: Icon }) => (

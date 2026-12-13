@@ -6,7 +6,7 @@ vi.mock('firebase/firestore', () => ({
   doc: (_db: unknown, name: string, id: string) => ({ kind: 'document', name, id }),
   where: (field: string, op: string, value: string) => ({ field, op, value }),
   query: (source: any, filter: any) => ({ ...source, filter }),
-  onSnapshot: (source: any, receive: any) => { fake.listeners.push({ source, receive }); return fake.stopped },
+  onSnapshot: (source: any, receive: any, callback?: any) => { fake.listeners.push({ source, receive: callback ?? receive }); return fake.stopped },
   setDoc: vi.fn(), updateDoc: vi.fn(), deleteDoc: vi.fn(), addDoc: vi.fn(), writeBatch: vi.fn(), getDoc: vi.fn(),
 }))
 import { useStore } from '../src/store/useStore'
@@ -48,4 +48,15 @@ it('client refuses unsigned requests and reports server failures without demo fa
   expect(transport).not.toHaveBeenCalled()
   fake.auth.currentUser = { getIdToken: async () => 'token' }
   await expect(authenticatedFetch('/function')).rejects.toThrow('Límite de uso')
+})
+
+it('does not show a locally pending submission until confirmed', () => {
+  const stop = useStore.getState().initStoreListeners({ id: 'a', rol: 'alumno' })
+  const { receive } = fake.listeners.find(l => l.source.name === 'respuestas')
+  const docs = [{ id: 'r', data: () => ({ alumno_id: 'a' }) }]
+  receive({ metadata: { hasPendingWrites: true }, docs })
+  expect(useStore.getState().respuestas).toHaveLength(0)
+  receive({ metadata: { hasPendingWrites: false }, docs })
+  expect(useStore.getState().respuestas).toHaveLength(1)
+  stop()
 })

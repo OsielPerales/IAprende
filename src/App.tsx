@@ -35,7 +35,8 @@ function StoreInitializer({ children }: { children: ReactNode }) {
 }
 
 function RoleRedirect() {
-    const { user } = useAuth()
+    const { user, loading } = useAuth()
+    if (loading) return null
     if (!user) return <Navigate to="/login" replace />
     if (user.rol === 'admin') return <Navigate to="/admin" replace />
     if (user.rol === 'maestro') return <Navigate to="/maestro" replace />
@@ -49,7 +50,7 @@ function CursoEditorWrapper() {
 
 function CursoViewerWrapper() {
     const { id } = useParams<{ id: string }>()
-    return id ? <CursoViewer cursoId={id} /> : <div>Curso no encontrado</div>
+    return id ? <CursoViewer key={id} cursoId={id} /> : <div>Curso no encontrado</div>
 }
 
 function ImpartirCursoWrapper() {

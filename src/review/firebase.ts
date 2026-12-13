@@ -90,7 +90,8 @@ function snapshot(ref: Ref) {
   const docs = found.map(([path, value]) => ({ id: path.split('/').at(-1), data: () => clone(value) }))
   return { docs, size: docs.length, empty: docs.length === 0 }
 }
-export function onSnapshot(ref: Ref, receive: (snapshot: any) => void) {
+export function onSnapshot(ref: Ref, options: object | ((snapshot: any) => void), callback?: (snapshot: any) => void) {
+  const receive = typeof options === 'function' ? options : callback!
   const deliver = () => receive(snapshot(ref))
   subscriptions.add(deliver); queueMicrotask(() => { if (subscriptions.has(deliver)) deliver() })
   return () => { subscriptions.delete(deliver) }
