@@ -7,7 +7,7 @@
  */
 import { classData } from '../ai/classData.js'
 import { db } from '../firebaseAdmin.js'
-import { getAnthropic } from '../ai/anthropicClient.js'
+import { runAI } from '../ai/orchestrator.js'
 
 export async function runDailyDigest(): Promise<void> {
   // Get all maestros
@@ -40,9 +40,7 @@ export async function runDailyDigest(): Promise<void> {
       if ((await notification.get()).exists) return
 
       // Generate digest with Claude
-      const message = await getAnthropic().messages.create({
-        model: 'claude-haiku-4-5-20251001',
-        max_tokens: 200,
+      const message = await runAI('digest', {
         messages: [{
           role: 'user',
           content: `Eres un asistente amigable de la plataforma iAprende. Escribe un mensaje de resumen diario breve y cálido para el instructor.

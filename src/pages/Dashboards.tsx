@@ -1,3 +1,4 @@
+import { AIUsage } from '../components/AIUsage'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BookOpen, Users, BarChart3, TrendingUp, Clock, CheckCircle2, Database, Loader2, CheckCircle } from 'lucide-react'
@@ -295,6 +296,7 @@ export function AdminDashboard() {
                 )}
             </div>
 
+            <AIUsage />
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <div className="bg-white rounded-2xl p-6 shadow-soft border border-graphite/5">
                     <h2 className="font-serif text-lg text-graphite mb-4">Usuarios por rol</h2>

@@ -25,6 +25,18 @@ let server, browser
     await controls.getByRole('button', { name: role, exact: true }).click()
     await page.waitForURL('**' + path)
     await page.waitForLoadState('networkidle')
+    if (role === 'Administrador') {
+      const panel = page.getByRole('region', { name: 'Actividad de IA' })
+      await panel.getByText('Asistente general').waitFor({ timeout: 10000 })
+      const date = panel.getByLabel('Día de actividad en UTC')
+      const day = await date.inputValue()
+      await date.fill('2020-01-01')
+      await panel.getByText('Sin actividad registrada en esta fecha.').waitFor()
+      await date.fill(day)
+      await panel.getByLabel('Actualizar actividad').click()
+      await panel.getByText('6,250').waitFor({ timeout: 10000 })
+      results.push('Administrador: consumo, filtro de fecha y actualización')
+    }
     const width = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth }))
     if (width.document > width.viewport + 3) failures.push(`${role}: desbordamiento horizontal ${width.document}/${width.viewport}`)
     const prefix = role === 'Alumno' ? '/app' : role === 'Maestro' ? '/maestro' : '/admin'

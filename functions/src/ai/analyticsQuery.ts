@@ -6,7 +6,7 @@
  */
 import { classData } from './classData.js'
 import { db } from '../firebaseAdmin.js'
-import { getAnthropic } from './anthropicClient.js'
+import { runAI } from './orchestrator.js'
 
 export async function queryClassData(
   query: string,
@@ -54,9 +54,7 @@ export async function queryClassData(
     },
   }
 
-  const message = await getAnthropic().messages.create({
-    model: 'claude-haiku-4-5-20251001',
-    max_tokens: 400,
+  const message = await runAI('analytics', {
     system: `Eres un asistente analítico para instructores de capacitación industrial en iAprende.
 Respondes preguntas sobre el desempeño de sus grupos y alumnos en español, de forma concisa y accionable.
 Solo tienes acceso a los datos que se te proporcionan. Usa la referencia exacta Participante N para identificar a cada alumno.`,

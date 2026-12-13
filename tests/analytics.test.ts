@@ -1,3 +1,4 @@
+vi.mock('../functions/src/ai/usage.js', () => ({ recordUsage: vi.fn() }))
 import { beforeEach, expect, it, vi } from 'vitest'
 const fake = vi.hoisted(() => ({ collection: vi.fn(), message: vi.fn() }))
 vi.mock('../functions/src/firebaseAdmin.js', () => ({ db: { collection: fake.collection } }))

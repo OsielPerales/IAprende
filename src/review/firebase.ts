@@ -13,6 +13,10 @@ export const reviewUsers = roles.map(rol => ({
 }))
 function initial(): Data {
   const documents: Data = {}
+  documents[`ai_metrics/${new Date().toISOString().slice(0, 10)}`] = {
+    tutor: { requests: 12, failures: 0, retries: 1, input: 3200, output: 1600, elapsedMs: 18000 },
+    grade: { requests: 4, failures: 1, retries: 1, input: 1000, output: 450, elapsedMs: 8000 },
+  }
   for (const user of reviewUsers) documents[`usuarios/${user.id}`] = user
   documents[`cursos/${cursoIA.id}`] = cursoIA
   for (const block of bloquesIA) documents[`bloques/${block.id}`] = block

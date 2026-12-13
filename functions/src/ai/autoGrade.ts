@@ -6,7 +6,7 @@
  * se muestra la sugerencia para que el maestro la confirme.
  */
 import { db } from '../firebaseAdmin.js'
-import { getAnthropic } from './anthropicClient.js'
+import { runAI } from './orchestrator.js'
 
 export interface AutoGradeResult {
   score: number
@@ -43,9 +43,7 @@ export async function autoGradeRespuesta(
 
   const totalPuntos = openItems.reduce((s, q) => s + q.puntos, 0)
 
-  const message = await getAnthropic().messages.create({
-    model: 'claude-sonnet-4-6',
-    max_tokens: 600,
+  const message = await runAI('grade', {
     tools: [{
       name: 'grading_result',
       description: 'Devuelve el resultado de la calificación estructurado',

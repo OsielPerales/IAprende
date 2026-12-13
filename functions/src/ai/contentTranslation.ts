@@ -6,7 +6,7 @@ import { isLessonHtml } from './lessonHtml.js'
  * o lo traduce a otro idioma, preservando vocabulario técnico clave.
  */
 import { db } from '../firebaseAdmin.js'
-import { getAnthropic } from './anthropicClient.js'
+import { runAI } from './orchestrator.js'
 
 export type SimplifyLevel = 'same' | 'simpler' | 'basic'
 
@@ -30,9 +30,7 @@ export async function translateBlock(
     basic: 'Simplifica al máximo. Usa palabras del habla cotidiana del trabajador de planta. Rompe el contenido en pasos muy cortos. Solo conserva los términos técnicos absolutamente esenciales.',
   }
 
-  const message = await getAnthropic().messages.create({
-    model: 'claude-haiku-4-5-20251001',
-    max_tokens: 2000,
+  const message = await runAI('translate', {
     system: `Eres un especialista en comunicación industrial accesible. Adaptas contenido de capacitación para hacerlo comprensible para todos los niveles educativos.`,
     messages: [{
       role: 'user',

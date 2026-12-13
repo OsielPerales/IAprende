@@ -6,7 +6,7 @@ import { grade } from '../grade.js'
  * Escribe el resultado en alumno_analytics/{alumnoId} en Firestore.
  */
 import { db } from '../firebaseAdmin.js'
-import { getAnthropic } from './anthropicClient.js'
+import { runAI } from './orchestrator.js'
 
 export interface KnowledgeGapReport {
   gaps: string[]
@@ -70,9 +70,7 @@ export async function detectKnowledgeGaps(alumnoId: string): Promise<KnowledgeGa
     }
   })
 
-  const message = await getAnthropic().messages.create({
-    model: 'claude-haiku-4-5-20251001',
-    max_tokens: 600,
+  const message = await runAI('gaps', {
     tools: [{
       name: 'knowledge_gaps',
       description: 'Devuelve el análisis de brechas de conocimiento',

@@ -6,7 +6,7 @@ import { isLessonHtml } from './lessonHtml.js'
  * con bloques (texto + cuestionario) lista para insertar en Firestore.
  */
 import { db } from '../firebaseAdmin.js'
-import { getAnthropic } from './anthropicClient.js'
+import { runAI } from './orchestrator.js'
 
 interface GeneratedBloque {
   tipo: 'texto' | 'cuestionario'
@@ -57,9 +57,7 @@ export async function generateCourseFromTopic(
   numBloques = 4
 ): Promise<{ cursoId: string; titulo: string; bloquesCount: number }> {
 
-  const message = await getAnthropic().messages.create({
-    model: 'claude-sonnet-4-6',
-    max_tokens: 3000,
+  const message = await runAI('course', {
     tools: [{
       name: 'course_structure',
       description: 'Devuelve la estructura completa del curso generado',

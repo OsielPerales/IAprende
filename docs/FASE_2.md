@@ -20,8 +20,8 @@
 
 | Comprobación | Resultado local |
 | --- | --- |
-| npm run check | 53 pruebas y compilación de web, Functions y MCP |
-| Firestore en emulador con tests/firestore.rules.test.mjs | 17 pruebas aprobadas |
+| npm run check | 62 pruebas y compilación de web, Functions y MCP |
+| Firestore en emulador con tests/firestore.rules.test.mjs | 18 pruebas aprobadas |
 | npm run build:review y npm run test:mobile | Compilación y recorrido Chromium con tres perfiles, vista docente a 360, 390, 768 y 1440 px |
 | node scripts/validate-curso-ia-v3.mjs | 33 bloques, 14 tipos y 135 minutos |
 
@@ -40,3 +40,22 @@ Validar primero en staging. Coordinar la actualización web y las reglas porque 
 1. Restringir también la lectura de entregas y solicitudes. Migrar los registros y sustituir las consultas institucionales por consultas acotadas antes de endurecer las reglas de lectura. Definir quién autoriza nuevas asignaciones y matrículas si se requiere separación entre instituciones.
 2. Validar en staging con dos sesiones, autenticación real y un proveedor de IA configurado. Medir tiempos, costos y calidad frente a una rúbrica docente. Comprobar que los reintentos del resumen no duplican notificaciones.
 3. Repetir en teléfono físico con conexión intermitente. Medir la carga inicial y separar las rutas más pesadas antes de publicar.
+
+## Orquestación de IA y consumo diario
+
+En Administración, abrir **Actividad de IA**, elegir un día UTC y pulsar Actualizar. La vista de revisión incluye un ejemplo de 16 solicitudes y 6250 tokens. En la aplicación conectada se consulta un documento diario de Firestore. Una fecha vacía indica ausencia de métricas registradas.
+
+| Familia de tareas | Variable de Functions | Límite de salida por tarea en tokens |
+| --- | --- | --- |
+| Evaluación de respuestas y diseño de cursos | ANTHROPIC_REASONING_MODEL | 600 y 3000 |
+| Asistente, simulador y evaluación de prompts | ANTHROPIC_MODEL | Hasta 4000, 1500 y 600 |
+| Consultas, brechas y ruta adaptativa | ANTHROPIC_MODEL | 400, 600 y 400 |
+| Traducción y resumen diario | ANTHROPIC_MODEL | 2000 y 200 |
+
+El servidor decide la familia. Sin variables adicionales se mantienen Sonnet para evaluación abierta y diseño, y Haiku para las demás tareas. El cambio abarca las llamadas de Firebase Functions. El servidor MCP independiente conserva su propio cliente.
+
+- Las cuotas HTTP se aplican antes de la inferencia. El orquestador puede repetir una vez la llamada ante un rechazo 429, 503 o 529 si la espera indicada es de hasta tres segundos. Si falta la cabecera espera entre medio segundo y un segundo. Ante tiempo agotado o errores de validación no repite la operación.
+- Cada ejecución intenta sumar sus contadores en un documento de ai_metrics mediante incrementos atómicos. Se midieron 12 escrituras concurrentes en el emulador, con 8 solicitudes de asistente y 4 de evaluación. Los totales fueron 108 tokens de entrada y 120 de salida.
+- Solo un administrador puede leer una fecha. El cliente no puede listar ni modificar la colección. Los contadores excluyen textos, nombres e identificadores de alumnos. El registro añade una escritura por ejecución y puede perder eventos si Firestore falla.
+- Los fallos del panel corresponden al proveedor, respuestas vacías o truncadas. La validación pedagógica y las escrituras posteriores están fuera de esta medición. Los tokens informados no equivalen a una factura. Quedan pendientes presupuestos monetarios, segmentación por institución y pruebas de carga reales.
+- Publicar las reglas y las funciones junto con la interfaz en staging antes de verificar el consumo con una cuenta administradora y un proveedor conectado.

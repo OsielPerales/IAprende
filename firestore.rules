@@ -134,6 +134,10 @@ service cloud.firestore {
         && request.resource.data.respuestas is list;
       allow delete: if false;
     }
+    match /ai_metrics/{day} {
+      allow get: if isAdmin();
+      allow list, write: if false;
+    }
     match /ai_usage/{id} { allow read, write: if false; }
   }
 }

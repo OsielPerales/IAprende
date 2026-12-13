@@ -184,3 +184,12 @@ test('read-only preflight counts legacy and incomplete references without printi
     })
   } finally { await deleteApp(app) }
 })
+
+test('only an admin can read a daily usage document and clients cannot change it', async () => {
+  const ref = uid => doc(user(uid), 'ai_metrics', '2026-12-13')
+  await assertFails(getDoc(ref('a')))
+  await assertFails(getDoc(ref('t')))
+  await assertSucceeds(getDoc(ref('admin')))
+  await assertFails(getDocs(collection(user('admin'), 'ai_metrics')))
+  await assertFails(setDoc(ref('admin'), { tutor: { requests: 0 } }))
+})

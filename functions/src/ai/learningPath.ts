@@ -6,7 +6,7 @@ import { grade } from '../grade.js'
  * recomendación real de Claude basada en el historial completo del alumno.
  */
 import { db } from '../firebaseAdmin.js'
-import { getAnthropic } from './anthropicClient.js'
+import { runAI } from './orchestrator.js'
 
 export interface LearningPathResult {
   nivel: 'excelente' | 'bueno' | 'reforzar' | 'repasar'
@@ -45,9 +45,7 @@ export async function getPersonalizedLearningPath(
   const scores = historial.map(r => grade(questions.get(r.bloque_id) ?? [], r)).filter((n): n is number => n != null)
   const promedioGeneral = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null
 
-  const message = await getAnthropic().messages.create({
-    model: 'claude-haiku-4-5-20251001',
-    max_tokens: 400,
+  const message = await runAI('path', {
     tools: [{
       name: 'learning_recommendation',
       description: 'Devuelve la recomendación de aprendizaje personalizada',
