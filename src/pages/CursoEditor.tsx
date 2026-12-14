@@ -81,14 +81,14 @@ export function CursosMaestro() {
                 <div className="flex flex-wrap gap-2">
                     {/* SP2: AI Course Generator */}
                     <button
-                        onClick={() => setShowAIGenerator(true)}
+                        data-guide="course-ai" onClick={() => setShowAIGenerator(true)}
                         className="btn-secondary gap-2"
                         title="Generar curso completo con IA"
                     >
                         <Wand2 className="w-4 h-4" />
                         Generar con IA
                     </button>
-                    <button onClick={() => setShowNew(!showNew)} aria-expanded={showNew} className="inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm bg-cobalt text-white">
+                    <button data-guide="course-new" onClick={() => setShowNew(!showNew)} aria-expanded={showNew} className="inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm bg-cobalt text-white">
                         <Plus className="w-4 h-4" />Nuevo curso
                     </button>
                 </div>
@@ -125,7 +125,7 @@ export function CursosMaestro() {
                 </div>
             )}
             <div className="flex flex-wrap gap-3">
-              <input type="search" aria-label="Buscar cursos" placeholder="Buscar cursos" className="rounded-xl bg-white border border-graphite/15 px-4 h-12 flex-1 min-w-40"
+              <input type="search" data-guide="course-search" aria-label="Buscar cursos" placeholder="Buscar cursos" className="rounded-xl bg-white border border-graphite/15 px-4 h-12 flex-1 min-w-40"
                 value={search} onChange={e => setSearch(e.target.value)} />
               <select className="bg-white rounded-xl border border-graphite/15 px-3 h-12" aria-label="Estado del curso" value={visibility} onChange={e => setVisibility(e.target.value)}>
                 <option value="all">Todos los estados</option><option value="draft">Borradores</option><option value="published">Publicados</option>
@@ -292,7 +292,7 @@ export function CursoEditor({ cursoId }: { cursoId: string }) {
                 {cursoBloques.length > 0 && <button className="text-sm text-cobalt underline min-h-11" onClick={() => {
                   displayAll(!showAll && !opened.size && !editingBlock); changeOpen(new Set()); setEditingBlock(null)
                 }}>{showAll || opened.size || editingBlock ? 'Contraer todo' : 'Expandir todo'}</button>}
-                <button aria-expanded={adding} aria-controls="agregar-bloque" className="btn-secondary" onClick={() => setAdding(!adding)}>
+                <button aria-expanded={adding} data-guide="block-add" aria-controls="agregar-bloque" className="btn-secondary" onClick={() => setAdding(!adding)}>
                   {adding ? 'Ocultar opciones' : 'Agregar bloque'}
                 </button>
               </div>

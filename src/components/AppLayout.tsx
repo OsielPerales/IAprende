@@ -1,3 +1,4 @@
+import { NavigationGuide } from './NavigationGuide'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import {
@@ -197,7 +198,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                         <div className="text-xs text-graphite/40 font-mono hidden lg:block">
                             Plataforma iAprende · Desarrollos Elaborados
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="min-w-0 flex items-center gap-1 sm:gap-3">
+                            <NavigationGuide key={location.pathname} role={user.rol} path={location.pathname}/>
                             {/* SP6: Notifications bell (maestros y admins) */}
                             {(user.rol === 'maestro' || user.rol === 'admin') && (
                                 <NotificationsPanel
@@ -206,7 +208,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                                     onMarkAllRead={() => markAllNotificationsRead(user.id)}
                                 />
                             )}
-                            <span className="text-xs text-graphite/50">
+                            <span className="text-xs text-graphite/70 truncate">
                                 {user.nombre} · <span className="capitalize text-orange">{user.rol}</span>
                             </span>
                         </div>

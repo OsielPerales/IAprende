@@ -67,6 +67,12 @@ test('real transactions, approval history, automatic refresh and scoped results'
   assert.equal(record.previousMean, 72)
   assert.equal(record.report.phase, 'transferir')
   const decision = { action: 'proyecto', cursoId: id, revision: 3, nota: 'Prototipo de registro' }
+  await ref.update({ errorAt: new Date().toISOString() })
+  await assert.rejects(handleReview(decision, who), { status: 409 })
+  assert.equal((await ref.collection('decisions').get()).size, 0)
+  await automaticAudits()
+  assert.equal((await read()).errorAt, null)
+  assert.equal((await read()).revision, 3)
   const { projectId } = await handleReview(decision, who)
   const project = (await db.doc('academy_projects/' + projectId).get()).data()
   assert.equal(project.estado, 'propuesta')

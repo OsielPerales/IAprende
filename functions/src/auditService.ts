@@ -126,6 +126,7 @@ export async function handleReview(body: Record<string, unknown>, who: Identity)
   return db.runTransaction(async tx => {
     const record = (await tx.get(ref)).data()
     if (!record || record.revision !== revision || record.decision) throw new HttpError(409, 'Revisión vencida o ya atendida.')
+    if (record.errorAt) throw new HttpError(409, 'La última revisión falló. Repite la auditoría antes de decidir.')
     const { digest, title } = await measure(tx, id, record.brief)
     if (record.digest !== digest) throw new HttpError(409, 'El contenido o los resultados cambiaron. Repite la auditoría.')
     const decision = { action: body.action, note, actor: who.uid, at: now() }

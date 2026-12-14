@@ -43,7 +43,9 @@ function clone<T>(value: T): T { return JSON.parse(JSON.stringify(value)) }
 const subscriptions = new Set<() => void>()
 const authSubscriptions = new Set<(user: any) => void>()
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(documents)) } catch { /* in-memory review still works */ }
+  try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(
+    Object.entries(documents).filter(([key]) => !key.startsWith('academy_reviews/'))
+  ))) } catch { /* in-memory review still works */ }
   subscriptions.forEach(receive => receive())
 }
 const authInstance: { currentUser: any } = { currentUser: null }

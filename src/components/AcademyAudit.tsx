@@ -1,10 +1,11 @@
+import { reviewQueue, statusLabels } from '../lib/reviewQueue'
 import { WorkspaceGuide } from './WorkspaceGuide'
 import { Plus, ChevronRight } from 'lucide-react'
 import { ProcessEditor, ProcessSummary, InterviewAssistant, Portfolio } from './ProcessInterview'
 import { routes as destinations, validProcess, type Process } from '../../functions/src/opportunity'
-import { useEffect, useState } from 'react'
-import { collection, doc, getDocs, onSnapshot } from 'firebase/firestore'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { collection, doc, getDocs, onSnapshot, setDoc } from 'firebase/firestore'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { db } from '../lib/firebase'
 import { AI_FUNCTIONS_URL } from '../lib/ai'
 import { authenticatedFetch } from '../lib/http'
@@ -37,7 +38,7 @@ export function Findings({ title, blocks, edit }: { title: string; blocks: Bloqu
   const { findings } = inspect(title, blocks)
   const errors = findings.filter(f => f.error).length
   return <details className="rounded-2xl bg-white p-4 text-sm shadow-soft" id="auditoria">
-    <summary className="cursor-pointer font-medium">Auditor pedagógico · {errors} bloqueos · {findings.length - errors} sugerencias</summary>
+    <summary data-guide="course-audit" className="cursor-pointer font-medium">Auditor pedagógico · {errors} bloqueos · {findings.length - errors} sugerencias</summary>
     <p className="mt-2">Revisión de estructura en vivo. Confirma la exactitud y pertinencia de los contenidos antes de publicar.</p>
     {findings.map((f, i) => <div key={i} className="mt-2 border-t border-graphite/10 pt-2">
       <strong className={f.error ? 'text-red-700' : 'text-cobalt'}>{f.error ? 'Bloqueo' : 'Sugerencia'} </strong>
@@ -85,23 +86,32 @@ export function NeedIntake() {
 }
 
 export function AcademyInbox() {
-  const { cursos } = useStore()
+  const { cursos, coursesStatus } = useStore()
+  const [filter, setFilter] = useState('all')
+  const [loaded, setLoaded] = useState(false)
   const [newNeed, toggle] = useState(false)
   const [view, choose] = useState('Revisiones')
   const [reviews, load] = useState<(Review & { id: string })[]>([])
   const [projects, list] = useState<any[]>([])
   const [failed, fail] = useState(false)
   useEffect(() => {
-    const a = onSnapshot(collection(db, 'academy_reviews'), s => load(s.docs.map(d => ({ ...d.data() as Review, id: d.id }))), () => fail(true))
+    const a = onSnapshot(collection(db, 'academy_reviews'), s => {
+      load(s.docs.map(d => ({ ...d.data() as Review, id: d.id })))
+      setLoaded(true)
+    }, () => { load([]); fail(true) })
     const b = onSnapshot(collection(db, 'academy_projects'), s => list(s.docs.map(d => ({ ...d.data(), id: d.id }))), () => fail(true))
     return () => { a(); b() }
   }, [])
-  const measured = reviews.filter(r => validProcess(r.brief.proceso) && cursos.some(c => c.id === r.id))
+  const queue = reviewQueue(reviews, cursos)
+  const visible = queue.items.filter(row => filter === 'all' || row.status === filter)
+  const measured = queue.items.filter(row => row.title && row.status !== 'failed' && validProcess(row.review.brief.proceso)).map(row => row.review)
+  const incomplete = failed || coursesStatus === 'error'
+  const ready = loaded && coursesStatus === 'ready' && !incomplete
   return <div className="mx-auto max-w-4xl space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-4">
       <div><h1 className="text-3xl mb-1">Necesidades</h1>
         <p className="text-sm text-graphite/75">Registra un problema de trabajo y decide qué hacer con los resultados.</p></div>
-      <button className="inline-flex items-center gap-2 bg-cobalt text-white rounded-xl px-4 py-3 text-sm" aria-expanded={newNeed}
+      <button className="inline-flex items-center gap-2 bg-cobalt text-white rounded-xl px-4 py-3 text-sm" data-guide="need-new" aria-expanded={newNeed}
         onClick={() => toggle(!newNeed)}>{newNeed ? 'Minimizar formulario' : <><Plus size={18}/>Nueva necesidad</>}</button>
     </header>
     <WorkspaceGuide steps={[
@@ -110,24 +120,44 @@ export function AcademyInbox() {
       ['Compara', 'La cartera ordena oportunidades por tiempo potencial. En Propuestas puedes descargar decisiones documentadas.'],
     ]}/>
     <div hidden={!newNeed}><NeedIntake /></div>
-    {failed && <p role="alert">No se pudo leer la bandeja completa.</p>}
+    {incomplete && <p role="alert">No se pudo cargar la bandeja completa. Revisa tu conexión y vuelve a entrar.</p>}
+    {!incomplete && !ready && <p role="status">Consultando informes…</p>}
+    {ready && <>
     <div className="flex flex-wrap gap-1 rounded-xl bg-cobalt/5 p-1" role="group" aria-label="Vistas de necesidades">
       {Object.entries({ Revisiones: reviews.length, Cartera: measured.length, Propuestas: projects.length }).map(([label,count]) =>
-        <button key={label} aria-pressed={view === label} onClick={() => choose(label)}
+        <button key={label} data-guide={label === 'Revisiones' ? 'review-list' : label === 'Cartera' ? 'review-portfolio' : 'review-projects'} aria-pressed={view === label} onClick={() => choose(label)}
           className={'min-h-11 flex-1 rounded-lg px-2 text-sm ' + (view === label ? 'bg-white shadow-sm font-medium text-cobalt' : 'text-graphite/75')}>
           {label} <span className="text-xs">{count}</span></button>)}
     </div>
     {view === 'Revisiones' && <div className="space-y-3">
       {!reviews.length && <div className="bg-white p-6 rounded-xl text-sm">Aún no hay revisiones. Registra una necesidad o abre <Link className="text-cobalt underline" to="/admin/cursos">Cursos</Link> para revisar uno existente.</div>}
-      {reviews.map(r => {
-        const course = cursos.find(c => c.id === r.id)
-        return <article key={r.id} className="rounded-xl bg-white p-4 border border-graphite/10">
-          <p className="text-xs text-cobalt mb-1">{r.decision ? choices[r.decision.action] : 'Por revisar'} {r.errorAt && '· Error de actualización'}</p>
-          {course ? <Link className="flex justify-between gap-2 font-medium break-words" to={'/admin/curso/' + r.id + '/editar'}>
-            <span className="min-w-0">{course.titulo}</span><ChevronRight size={18}/></Link> : 'Curso retirado'}
-          <p className="text-sm text-graphite/70 mt-1">{phases[r.report.phase]}</p>
-        </article>
-      })}
+      {reviews.length > 0 && <div className="rounded-2xl bg-white p-4 space-y-3 border border-graphite/10">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xl scroll-mt-24">Prioridades de revisión</h2>
+          <span className="text-sm font-medium text-cobalt" role="status">{queue.attention} por atender</span>
+        </div>
+        <p className="text-sm text-graphite/75">Primero los errores de actualización, después los bloqueos sin decisión y las demás revisiones pendientes.</p>
+        <select aria-label="Filtrar revisiones" value={filter} onChange={e => setFilter(e.target.value)}
+          className="w-full rounded-xl border border-graphite/20 bg-white px-3 min-h-11 text-sm">
+          <option value="all">Todos los informes ({reviews.length})</option>
+          {Object.entries(statusLabels).map(([key, label]) => <option value={key} key={key}>{label} ({queue.counts[key as keyof typeof statusLabels]})</option>)}
+        </select>
+      </div>}
+      {reviews.length > 0 && !visible.length && <div className="p-4 text-sm">Sin informes en este estado. <button className="underline text-cobalt" onClick={() => setFilter('all')}>Ver todos</button></div>}
+      {visible.map(({review: r, title, status}) => <article key={r.id} className="rounded-xl bg-white p-4 border border-graphite/10 space-y-2 text-sm break-words">
+        <p className={'text-xs font-medium ' + (status === 'failed' ? 'text-red-700' : 'text-cobalt')}>{statusLabels[status]} · {modes[r.brief.modo]}</p>
+        {title && <Link className="flex justify-between items-center gap-2 text-base font-medium min-h-11 text-cobalt" to={'/admin/curso/' + encodeURIComponent(r.id) + '/editar#informe'}>
+          <span className="min-w-0">{title}</span><ChevronRight size={18} className="shrink-0"/></Link>}
+        {status === 'failed' ? <p>Repite la auditoría antes de usar los resultados anteriores.</p> : status !== 'missing' && <>
+          <p>{phases[r.report.phase]} · Muestra {r.report.graded} · Mínimo {r.brief.muestra}</p>
+          {r.decision ? <p>Decisión · {({ aceptar: 'Estrategia aceptada', replantear: 'Ajustes solicitados', proyecto: 'Propuesta creada' })[r.decision.action]}</p> : <p className="text-graphite/75">{r.report.strategy}</p>}
+          <details><summary className="cursor-pointer text-cobalt py-2">Ver criterios y resultados</summary>
+            <p>Meta {fmt(r.brief.meta)} · Promedio {fmt(r.report.mean)} · Pendientes de calificar {r.report.pending}</p>
+            <p>Última comprobación {new Date(r.checkedAt).toLocaleString('es-MX')}</p>
+            {r.report.phase === 'transferir' && <p>Falta comprobar la aplicación de la habilidad en el puesto.</p>}
+          </details>
+        </>}
+      </article>)}
     </div>}
     {view === 'Cartera' && (measured.length ? <Portfolio items={measured} title={id => cursos.find(c => c.id === id)?.titulo} />
       : <p className="bg-white p-6 text-sm rounded-xl">Activa «Medir una oportunidad de proceso» en una necesidad para comparar tiempos aquí.</p>)}
@@ -139,6 +169,7 @@ export function AcademyInbox() {
       <a className="underline text-cobalt" href={'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(p, null, 2))}
         download={'propuesta-' + p.id + '.json'}>Descargar propuesta JSON</a>
     </details>)}
+    </>}
   </div>
 }
 
@@ -169,6 +200,19 @@ export function AcademyAudit({ curso, blocks, admin }: { curso: Curso; blocks: B
   const fillDraft = !!saved && !curso.publicado && blocks.length === 0
   const preview = valid ? evaluate(curso.titulo, blocks, brief, []) : null
   const report = saved?.report
+  const { hash } = useLocation()
+  const reportSection = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const target = reportSection.current
+    if (hash !== '#informe' || !target) return
+    const details = target.closest('details')
+    if (details) details.open = true
+    const frame = requestAnimationFrame(() => {
+      target.scrollIntoView({ block: 'start' })
+      target.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [hash, !!report])
   const update = (key: keyof Brief, value: string | number | Process | undefined) => { if (!draft) start(saved?.revision ?? 0); change({ ...brief, [key]: value }); status('') }
   const select = (key: 'objetivo' | 'nivel' | 'destino' | 'modo', label: string, options: Record<string, string>) => <label className="min-w-0">{label}
     <select aria-label={label} className={field} value={brief[key]} onChange={e => update(key, e.target.value)}>
@@ -182,8 +226,9 @@ export function AcademyAudit({ curso, blocks, admin }: { curso: Curso; blocks: B
       if (demo && preview) {
         const entries = store.respuestas.filter(e => e.bloque_id === preview.examId)
         const at = new Date().toISOString()
-        save({ at, checkedAt: at, actor: admin, revision: (saved?.revision ?? 0) + 1, brief, report: evaluate(curso.titulo, blocks, brief, entries) })
-        status('Simulación local. Sin programación ni escritura en el servidor.')
+        // In review mode Vite aliases Firestore to the isolated browser adapter.
+        await setDoc(doc(db, 'academy_reviews', curso.id), { at, checkedAt: at, actor: admin, revision: (saved?.revision ?? 0) + 1, brief, report: evaluate(curso.titulo, blocks, brief, entries) })
+        status('Simulación local. Disponible en esta pestaña hasta recargar.')
       } else {
         await academyPost('academyReviewFn', { action, cursoId: curso.id, revision: draft ? base : saved?.revision ?? 0, brief, nota: note })
         status(action === 'audit' ? 'Informe registrado.' : 'Decisión registrada.')
@@ -200,7 +245,7 @@ export function AcademyAudit({ curso, blocks, admin }: { curso: Curso; blocks: B
     } catch { status('No se pudo consultar el historial.') }
   }
   return <details className="rounded-2xl bg-white p-5 shadow-soft text-sm break-words">
-    <summary className="cursor-pointer text-cobalt font-medium">Diseño y seguimiento · {report ? phases[report.phase] : 'Registrar necesidad'}</summary>
+    <summary data-guide="course-design" className="cursor-pointer text-cobalt font-medium">Diseño y seguimiento · {report ? phases[report.phase] : 'Registrar necesidad'}</summary>
     <p className="my-3">Ficha privada de administración. Usa datos de proceso sin nombres ni información confidencial.</p>
     <fieldset disabled={busy} className="space-y-3 min-w-0">
       <label className="block">Necesidad de Desarrollos Elaborados
@@ -227,7 +272,7 @@ export function AcademyAudit({ curso, blocks, admin }: { curso: Curso; blocks: B
       {draft && <button className="btn-ghost" onClick={() => change(null)}>Deshacer cambios</button>}
     </fieldset>
     {message && <p role="status" className="mt-3 text-cobalt">{message}</p>}
-    {saved && report && <section className="mt-5 space-y-2 border-t pt-4">
+    {saved && report && <section id="informe" aria-label="Informe pedagógico" ref={reportSection} tabIndex={-1} className="scroll-mt-20 mt-5 space-y-2 border-t pt-4">
       <h3 className="font-serif text-xl">Informe {saved.revision} · {phases[report.phase]}</h3>
       <p>{modes[saved.brief.modo]} · Última comprobación {new Date(saved.checkedAt).toLocaleString('es-MX')}</p>
       {saved.errorAt && <p role="alert">La última revisión automática falló. Repite la auditoría.</p>}
@@ -239,7 +284,7 @@ export function AcademyAudit({ curso, blocks, admin }: { curso: Curso; blocks: B
       {saved.brief.proceso && <><h4 className="font-medium">Medición operativa registrada</h4><ProcessSummary value={saved.brief.proceso} /></>}
       <p className="font-medium">{report.strategy}</p><p>{report.next}</p>
       <details><summary>Hallazgos registrados ({report.total})</summary>{report.findings.map((f,i) => <p key={i}>{f.number || 'Curso'} · {f.action}</p>)}</details>
-      {saved.decision ? <p>{choices[saved.decision.action]} · {saved.decision.note}</p> : !demo && <fieldset disabled={busy || !!draft} className="space-y-2">
+      {saved.decision ? <p>{choices[saved.decision.action]} · {saved.decision.note}</p> : !demo && <fieldset disabled={busy || !!draft || !!saved.errorAt} className="space-y-2">
         <label>Decisión y siguiente paso<textarea className={field} value={note} maxLength={600} onChange={e => setNote(e.target.value)} /></label>
         <div className="flex gap-2 flex-wrap">{Object.entries(choices).map(([k,v]) => <button disabled={!note.trim()} key={k} className="btn-secondary" onClick={() => run(k)}>{v}</button>)}</div>
       </fieldset>}

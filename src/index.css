@@ -193,3 +193,9 @@ html {
 .scrollbar-hide::-webkit-scrollbar {
     display: none;
 }
+/* La guía devuelve el foco al control sin activarlo. */
+[data-guide]:focus {
+    outline: 3px solid var(--color-cobalt);
+    outline-offset: 3px;
+    scroll-margin-block: 5rem;
+}

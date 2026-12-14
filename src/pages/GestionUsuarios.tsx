@@ -68,7 +68,7 @@ export function GestionUsuarios() {
                         type="text"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Buscar por nombre o email..."
+                        data-guide="user-search" aria-label="Buscar usuarios" placeholder="Buscar por nombre o email..."
                         className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-graphite/10 text-sm text-graphite focus:outline-none focus:ring-2 focus:ring-orange/30 focus:border-orange transition-all"
                     />
                 </div>

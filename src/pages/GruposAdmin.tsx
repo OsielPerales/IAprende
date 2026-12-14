@@ -87,7 +87,7 @@ export function GruposAdmin() {
                     </p>
                 </div>
                 {(isAdmin || isMaestro) && (
-                    <button onClick={openCreate} className="btn-primary gap-2">
+                    <button data-guide="group-new" onClick={openCreate} className="btn-primary gap-2">
                         <Plus className="w-4 h-4" />
                         Nuevo Grupo
                     </button>

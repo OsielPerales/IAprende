@@ -12,6 +12,31 @@ Desde **Inicio** elige la tarea que quieres resolver. Cada tarjeta abre una pág
 
 Las capturas usan datos de ejemplo. La franja inferior de revisión pertenece a la demostración local. En móvil, toca el menú superior izquierdo para cambiar de página. Ciérralo con la X, tocando fuera o con Escape si tienes teclado.
 
+## Encontrar una acción sin salir de la pantalla
+
+Abre **Guía** en la barra superior de las páginas del panel. Puedes usarla con ratón, teclado o pantalla táctil. Muestra tareas según tu perfil y la página actual. Busca por palabras, por ejemplo «grupo», «calificar» o «guardar práctica». La búsqueda funciona en el dispositivo sin enviar el texto a un proveedor de IA.
+
+1. Despliega una tarea para leer dos pasos. En **Ver todas las tareas** aparecen otras opciones de tu perfil.
+2. Si el botón o campo está disponible en la pantalla, pulsa **Mostrar dónde**. La guía se cierra, desplaza la vista y resalta el control. Tú decides si lo activas.
+3. Si aparece **Ir a la página**, guarda lo que estés escribiendo antes de seguir el enlace. Puedes cerrar la ayuda con la X o con Escape.
+
+La guía orienta sobre la aplicación. Para dudas sobre una lección concreta, el alumno dispone de **Tutor IA** en el curso. La pantalla de impartición en vivo conserva su propia navegación.
+
+| Guía en Necesidades | Informe en la bandeja |
+| --- | --- |
+| ![Guía con acciones por perfil](interfaz/guia-360.png) | ![Prioridades de revisión durante una simulación](interfaz/prioridades-360.png) |
+
+## Decidir qué atender primero
+
+En **Necesidades → Revisiones**, el contador suma informes con error, bloqueos sin decisión y otras revisiones pendientes. Selecciona un estado para filtrar. Cada tarjeta representa la última revisión de un curso. Dentro de una misma prioridad, las comprobaciones más antiguas aparecen primero.
+
+- **Error de actualización**. Repite la auditoría. El informe anterior no se puede usar para tomar una nueva decisión mientras continúe el error.
+- **Contenido bloqueado**. Abre el título para llegar al informe y revisa los bloqueos en el auditor pedagógico.
+- **Por decidir**. Despliega **Ver criterios y resultados** para comprobar la meta, el promedio y la muestra. Una nota alta requiere verificación posterior en el puesto.
+- **Con decisión** y **Curso no disponible**. Se conservan como referencia y quedan fuera del recuento por atender.
+
+La simulación del ejemplo pasa del editor a la bandeja en la misma pestaña. Al recargar se descarta el informe simulado. En un entorno conectado, las revisiones las registra el servidor.
+
 ## Registrar una necesidad
 
 1. En **Necesidades → Nueva necesidad**, pon un título que el equipo pueda ver, por ejemplo «Verificación de pedidos». Describe la dificultad en **Necesidad interna**.

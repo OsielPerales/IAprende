@@ -126,7 +126,7 @@ export default function Knowledge() {
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div><h1 className="text-3xl mb-1">Biblioteca</h1>
         <p className="text-sm text-graphite/75">Guarda lo que aprende tu equipo y conviértelo en material de capacitación.</p></div>
-      <button className={primary} onClick={() => edit()}><Plus size={18} /> Nuevo recurso</button>
+      <button data-guide="resource-new" className={primary} onClick={() => edit()}><Plus size={18} /> Nuevo recurso</button>
     </div>
     <WorkspaceGuide steps={[
       ['Documenta', 'Escribe una experiencia o importa texto. Registra el área y la fuente.'],
@@ -135,7 +135,7 @@ export default function Knowledge() {
     ]}/>
     <div className="flex flex-wrap gap-3 items-center">
       <label className="relative flex-1 min-w-48"><Search size={18} className="absolute top-3.5 left-3 text-cobalt"/>
-        <input type="search" aria-label="Buscar recursos" className="pl-10 pr-3 h-12 border border-graphite/15 bg-white rounded-xl w-full" value={search}
+        <input type="search" data-guide="resource-search" aria-label="Buscar recursos" className="pl-10 pr-3 h-12 border border-graphite/15 bg-white rounded-xl w-full" value={search}
           onChange={e => { query(e.target.value); show(12) }} placeholder="Buscar por tema o área" /></label>
       <select className="bg-white rounded-xl px-3 h-12 border border-graphite/15" aria-label="Filtrar recursos" value={filter}
         onChange={e => { select(e.target.value as keyof typeof states); show(12) }}>

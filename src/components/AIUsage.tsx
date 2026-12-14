@@ -38,7 +38,7 @@ export function AIUsage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-serif text-xl flex items-center gap-2"><Activity className="text-cobalt w-5" />Actividad de IA</h2>
             <div className="flex items-center gap-2">
-                <input type="date" aria-label="Día de actividad en UTC" value={day} max={today()}
+                <input type="date" data-guide="usage-day" aria-label="Día de actividad en UTC" value={day} max={today()}
                     onChange={e => { if (e.target.value && e.target.validity.valid) setDay(e.target.value) }}
                     className="border border-graphite/15 rounded-lg p-2 text-sm" />
                 <button aria-label="Actualizar actividad" onClick={() => refresh(n => n + 1)}

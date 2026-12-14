@@ -1,6 +1,6 @@
 # iAprende
 
-[Guía visual de Administración, Biblioteca y Cursos](docs/GUIA_INTERFAZ.md) · [Plan general, objetivos y ruta del piloto](docs/RUMBO_IAPRENDE.md)
+[Guía visual de Administración, Biblioteca y Cursos](docs/GUIA_INTERFAZ.md) · [Camino de Desarrollos Elaborados y piloto del taller](docs/RUMBO_IAPRENDE.md)
 
 iAprende es una aplicación web para organizar cursos, grupos, actividades y evaluaciones de capacitación. El producto combina un LMS con herramientas de apoyo basadas en IA y una interfaz en español diseñada desde una perspectiva humanista: contenido legible, interacción directa y adaptación a distintos tamaños de pantalla.
 

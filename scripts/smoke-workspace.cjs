@@ -24,6 +24,7 @@ module.exports = async function testWorkspace(page, base, controls, results) {
   await controls.getByRole('button', { name: 'Reducir' }).click()
   await layout('inicio')
   await click(page.locator('main a[href="/admin/necesidades"]'))
+  await require('./smoke-guide.cjs').testAction(page)
   const help = page.getByText('Cómo usar esta página', {exact:true})
   await help.click()
   assert.equal(await page.locator('details[open] ol li').count(), 3)

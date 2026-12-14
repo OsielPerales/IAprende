@@ -44,9 +44,9 @@ Se toma el último cuestionario válido con puntos por orden de bloque y la últ
 
 - Desplegar conjuntamente Functions, reglas e interfaz en pruebas. Configurar VITE_AI_FUNCTIONS_URL. El cliente anterior que escribe directamente el cambio a publicado será rechazado con estas reglas.
 - Las colecciones academy_reviews, academy_projects y academy_publications son de lectura administrativa y solo las escribe el backend. El historial se guarda en history y las decisiones en decisions bajo cada revisión. Retirar un curso no elimina su historial. Las reglas institucionales de cursos y bloques siguen permitiendo la edición por personal docente. El control se aplica al pasar a publicado. Queda pendiente aislar las ediciones posteriores mediante versiones publicadas inmutables.
-- La tarea dailyAcademyReviewFn ejecuta fichas automáticas en serie. Medir lecturas, duración y errores en el piloto antes de ampliar el volumen. Un fallo queda marcado en la bandeja. No hay notificaciones externas.
+- La tarea dailyAcademyReviewFn ejecuta fichas automáticas en serie. Medir lecturas, duración y errores en el piloto antes de ampliar el volumen. Un fallo queda marcado en la bandeja. La interfaz y el servidor impiden registrar una decisión hasta que se complete una nueva comprobación válida. Las fichas con error quedan fuera de la cartera comparativa. No hay notificaciones externas.
 - Ejecutar npm run check y npm run test:rules. Con las funciones compiladas y un emulador local limpio, ejecutar FIRESTORE_EMULATOR_HOST=127.0.0.1:8790 node --test tests/academy.emulator.mjs ajustando el puerto. El caso usa el proyecto demo-iaprende y verifica captura, protección del borrador, publicación, resultados, revisiones programadas y decisiones.
-- El modo de revisión web permite ensayar la ficha y simular el informe localmente. No activa tareas programadas ni guarda decisiones reales.
+- El modo de revisión web permite ensayar la ficha y simular el informe localmente. El informe se puede consultar en Necesidades durante la navegación en la misma pestaña y se descarta al recargar. No activa tareas programadas ni guarda decisiones reales.
 
 ## Entrevista y cartera de oportunidades
 

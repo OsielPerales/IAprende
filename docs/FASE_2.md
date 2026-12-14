@@ -22,7 +22,7 @@ Ver la [guía de las nuevas páginas](GUIA_INTERFAZ.md) y [auditoría pedagógic
 
 | Comprobación | Resultado local |
 | --- | --- |
-| npm run check | 116 pruebas y compilación de web, Functions y MCP |
+| npm run check | 121 pruebas y compilación de web, Functions y MCP |
 | Firestore en emulador con tests/firestore.rules.test.mjs | 20 pruebas aprobadas |
 | Firestore en emulador con tests/academy.emulator.mjs | 1 prueba de integración aprobada |
 | npm run build:review y npm run test:mobile | Compilación y recorrido Chromium con tres perfiles, Administración a 360, 768 y 1440 px y vista docente a 360, 390, 768 y 1440 px |

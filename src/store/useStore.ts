@@ -9,6 +9,7 @@ interface StoreState {
     usuarios: AppUser[]
     grupos: Grupo[]
     grupoAlumnos: GrupoAlumno[]
+    coursesStatus: 'loading' | 'ready' | 'error'
     cursos: Curso[]
     bloques: Bloque[]
     respuestas: CuestionarioRespuesta[]
@@ -78,6 +79,7 @@ export const useStore = create<StoreState>((set, get) => ({
     usuarios: [],
     grupos: [],
     grupoAlumnos: [],
+    coursesStatus: 'loading',
     cursos: [],
     bloques: [],
     respuestas: [],
@@ -87,7 +89,7 @@ export const useStore = create<StoreState>((set, get) => ({
     cursoGrupos: [],
 
     initStoreListeners: (user) => {
-        const clear = () => set({ usuarios: [], grupos: [], grupoAlumnos: [], cursos: [], bloques: [], respuestas: [], alumnoAnalyticsMap: {}, notificaciones: [], solicitudes: [], cursoGrupos: [] })
+        const clear = () => set({ coursesStatus: 'loading', usuarios: [], grupos: [], grupoAlumnos: [], cursos: [], bloques: [], respuestas: [], alumnoAnalyticsMap: {}, notificaciones: [], solicitudes: [], cursoGrupos: [] })
         clear()
         const ownOrAll = (name: string, field: string) => user.rol === 'alumno'
             ? query(collection(db, name), where(field, '==', user.id)) : collection(db, name)
@@ -103,8 +105,8 @@ export const useStore = create<StoreState>((set, get) => ({
             set({ grupoAlumnos: snap.docs.map((d: any) => d.data() as GrupoAlumno) })
         }))
         unsubs.push(onSnapshot(collection(db, 'cursos'), (snap: any) => {
-            set({ cursos: snap.docs.map((d: any) => ({ ...d.data(), id: d.id } as Curso)) })
-        }))
+            set({ coursesStatus: 'ready', cursos: snap.docs.map((d: any) => ({ ...d.data(), id: d.id } as Curso)) })
+        }, () => set({ coursesStatus: 'error', cursos: [] })))
         unsubs.push(onSnapshot(collection(db, 'bloques'), (snap: any) => {
             set({ bloques: snap.docs.map((d: any) => ({ ...d.data(), id: d.id } as Bloque)).sort((a: any, b: any) => a.orden - b.orden) })
         }))

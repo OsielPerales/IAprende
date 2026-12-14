@@ -79,7 +79,7 @@ export function TutorWidget({ blockContent, courseTitle, summary }: Props) {
             <div className="flex justify-end">
                 {!isOpen && (
                     <button
-                        onClick={() => setIsOpen(true)}
+                        data-guide="lesson-tutor" onClick={() => setIsOpen(true)}
                         className="group flex items-center gap-2 bg-cobalt text-white px-4 py-3 rounded-2xl shadow-lg hover:bg-cobalt-light transition-all hover:scale-105 active:scale-95"
                     >
                         <Bot className="w-5 h-5" />

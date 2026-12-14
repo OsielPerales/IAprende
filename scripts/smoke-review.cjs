@@ -25,6 +25,7 @@ let server, browser
     await controls.getByRole('button', { name: role, exact: true }).click()
     await page.waitForURL('**' + path)
     await page.waitForLoadState('networkidle')
+    await require('./smoke-guide.cjs').testRole(page, role)
     if (role === 'Administrador') {
       const panel = page.getByRole('region', { name: 'Actividad de IA' })
       await panel.getByText('Asistente general · Gemini').waitFor({ timeout: 10000 })
@@ -85,6 +86,7 @@ let server, browser
   await page.getByText(/Simulación local/).first().waitFor()
   await page.getByRole('heading', { name: /Informe 1/ }).waitFor()
   results.push('Administrador: ficha, diseño avanzado y simulación de auditoría')
+  await require('./smoke-guide.cjs').testQueue(page, controls, results)
   await controls.getByRole('button', { name: 'Maestro', exact: true }).click()
   await page.waitForURL('**/maestro')
   await page.goto(base + '/maestro/cursos', { waitUntil: 'networkidle' })

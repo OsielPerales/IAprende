@@ -1,10 +1,62 @@
-# iAprende · Del curso a la práctica en el trabajo
+# iAprende · El camino de Desarrollos Elaborados
 
-**Misión de la academia.** Capturar necesidades de Desarrollos Elaborados, transformarlas en conocimiento verificable y convertir la evidencia en propuestas de capacitación, desarrollo y automatización. Consulta el [flujo de trabajo con administración](ACADEMIA_Y_AUDITORIA.md).
+## Objetivo general
 
-**Destino propuesto.** Convertir iAprende en una plataforma de capacitación en español donde el instructor define una habilidad, el alumno practica desde el teléfono y la organización comprueba si puede aplicarla en su puesto. La primera meta es completar ese recorrido en una institución con un curso real.
+Convertir una dificultad de trabajo en conocimiento que el equipo pueda consultar, practicar y comprobar. Cuando aprender sea insuficiente, aprovechar la misma evidencia para diseñar un proyecto de desarrollo o estudiar una automatización.
 
-## Cómo se verá un ciclo completo
+La Academia iAprende será el punto de entrada para quien necesita aprender y el lugar donde el equipo conserve lo que funciona. El primer piloto debe demostrar una mejora en un proceso de Desarrollos Elaborados. El equipo decidirá después qué contenidos pueden ofrecerse fuera de la organización bajo su marca.
+
+[Guía visual](GUIA_INTERFAZ.md) · [Evaluación y decisiones](ACADEMIA_Y_AUDITORIA.md) · [Avance técnico](FASE_2.md)
+
+## Qué decisión debe facilitar cada etapa
+
+| Etapa | Pregunta de trabajo | Qué debe quedar registrado |
+| --- | --- | --- |
+| Capturar | ¿Qué se repite, en qué área y quién lo observó? | Necesidad, fuente, periodo, punto de partida y evidencia de éxito |
+| Entender | ¿Falta conocimiento, falla el proceso o se repite una tarea estable? | Causa propuesta, alternativas y dudas por aclarar |
+| Documentar | ¿Qué práctica puede seguir otra persona? | Procedimiento, ejemplo y fuente revisados en Biblioteca |
+| Enseñar | ¿Qué deberá poder hacer la persona? | Objetivo observable, práctica guiada, criterio de evaluación y curso revisado |
+| Medir | ¿Mejoraron el aprendizaje y el proceso? | Calificaciones, tamaño de muestra, datos pendientes y resultado del piloto con calidad |
+| Decidir | ¿Conviene reforzar, cambiar el proceso o preparar un proyecto? | Estrategia elegida, justificación, responsable y próxima comprobación |
+
+Este es el recorrido previsto. Hoy se puede empezar por una necesidad o por un recurso de Biblioteca. Cada vía crea su propio borrador. El enlace entre ambas fichas, la asignación de responsables y el seguimiento posterior al trabajo son entregas pendientes.
+
+## Un piloto para el taller
+
+**Ejemplo propuesto con datos ficticios.** Al preparar pedidos se vuelven a capturar datos y a veces falta la identificación del lote. El responsable de producción reúne órdenes anonimizadas y marca qué campos faltan. Administración registra la necesidad y acuerda con el equipo qué se considerará una orden correcta.
+
+1. El instructor muestra dos formatos de pedido con una ilustración revisada. El alumno identifica cuál tiene el lote incompleto y explica su respuesta.
+2. Una simulación HTML presenta un caso distinto. Una lista de verificación ayuda a revisar lote, cantidad y versión del diseño. Después se retira la ayuda para evaluar el desempeño.
+3. El administrador comprueba el número de evaluaciones calificadas y los errores recurrentes. Si hay pocas entregas, amplía la muestra. Si persiste la confusión, cambia los ejemplos y repite la práctica.
+4. A las 72 horas, el supervisor contrasta una orden real anonimizada con la lista. Durante el primer piloto este seguimiento será manual. Se registran también tiempo por pedido, incidencias y retrabajos.
+5. Si la persona ya sabe realizar el trabajo y la doble captura permanece, el equipo estudia una integración. Antes de automatizar, define entradas, reglas, excepciones, intervención humana y cómo revertir una ejecución incorrecta.
+
+| Situación observada | Decisión recomendada | Responsable propuesto |
+| --- | --- | --- |
+| La fuente es incompleta o contradictoria | Solicitar otro ejemplo antes de convertirlo en material | Responsable del área |
+| La evaluación falla o hay entregas sin calificar | Corregir el instrumento o revisar las entregas | Docente |
+| La muestra alcanza el mínimo y el promedio queda por debajo de la meta | Cambiar la práctica y medir de nuevo | Docente y administración |
+| La evaluación cumple la meta y persisten errores en el puesto | Investigar herramientas, instrucciones y excepciones reales | Supervisor y desarrollo |
+| Baja el tiempo y empeora la calidad | Detener la ampliación del piloto y analizar los errores | Responsable de calidad |
+| La calidad se sostiene y la tarea sigue siendo repetitiva | Preparar una propuesta con límites y pruebas de aceptación | Administración y desarrollo |
+
+## Orden de desarrollo por capacidad
+
+| Prioridad | Disponible en la rama | Siguiente entrega y criterio de aceptación |
+| --- | --- | --- |
+| 1. Orientación por perfil | Guía local con búsqueda y señalamiento de controles en el panel general | Validar con usuarios que una persona nueva pueda registrar una necesidad, preparar una clase o retomar un curso desde su teléfono sin intervención del equipo técnico. Registrar dónde pide ayuda. |
+| 2. Biblioteca y trazabilidad | Fichas privadas, TXT y Markdown, revisión y copia a un curso nuevo | Vincular recurso y versión al borrador de una necesidad. Importar PDF, Word e imágenes con vista previa, referencia a la fuente, consentimiento antes de enviar datos y corrección humana. Comprobar que una revisión posterior no modifique cursos ya publicados. |
+| 3. Centro de proyectos | Cartera, propuestas descargables y decisión por versión | Convertir una propuesta en un piloto con responsable, plazo, estado y criterio de cierre. Un reintento debe conservar un solo proyecto y su historial. |
+| 4. Seguimiento ejecutivo | Prioridades, estado de revisión, meta, promedio, muestra y estrategia | Comparar periodos y separar oportunidades estimadas de mejoras observadas. Permitir abrir cada cifra y revisar su fuente. Excluir casos fallidos y evitar contar dos veces un proceso. |
+| 5. Práctica y transferencia | Reanudación, tutor, repaso y calificación | Incorporar una tarea a 72 horas con evidencia anonimizada, rúbrica y validación del responsable. Mostrar por separado entregas aceptadas, pendientes y ausentes. |
+
+La orientación y los permisos se prueban en cada entrega. Cada pantalla comienza con una tarea principal y una explicación corta. Las opciones avanzadas se despliegan cuando hacen falta. El botón Guía orienta sin consumir cuota. El tutor y la generación utilizan el proveedor de IA configurado según sus capacidades. Las decisiones de publicar, compartir información o iniciar un piloto corresponden a personas autorizadas.
+
+## Cómo funciona la colaboración con administración
+
+En **semiautomático**, la persona solicita el informe cuando dispone de evidencia suficiente. En **automático**, el servicio comprueba periódicamente las fichas activas una vez desplegado. En ambos casos la bandeja permite examinar la recomendación, documentar una decisión y volver a medir. Si una actualización falla, hay que recuperar la revisión antes de tomar una nueva decisión. Una propuesta de automatización se entrega para evaluación técnica.
+
+## Otro caso de aplicación en la academia
 
 Una instructora quiere que su equipo distinga un dato confiable de una respuesta de IA sin respaldo. Selecciona «Reconocer y distinguir», revisa dos ejemplos, corrige la ilustración y aprueba el curso. En su teléfono, una alumna identifica la fuente, justifica su elección y recibe una pista si confunde una afirmación con evidencia. Después resuelve un caso diferente. A las 72 horas entrega un ejemplo anonimizado de su trabajo. La instructora aplica una rúbrica y decide si hace falta otra práctica.
 
@@ -14,10 +66,10 @@ El ejemplo describe el destino. La entrega diferida y la rúbrica de transferenc
 
 - **Alumno.** Visor web adaptable, reanudación, entregas, notas, repaso por competencia y tutor contextual. La memoria de avance del tutor se activa voluntariamente.
 - **Docente.** Editor, impartición, grupos, revisión de notas, borradores multimedia y propuestas de ilustración. El primer director pedagógico elige una secuencia según el tema y permite cambiar de objetivo.
-- **Administración.** Roles, actividad de IA y cuotas de solicitudes. Gemini es el proveedor inicial. Anthropic es opcional para texto. Con Anthropic se conserva la inserción manual de imágenes.
+- **Administración.** Necesidades, biblioteca de recursos, prioridades de revisión, propuestas, roles, actividad de IA y cuotas de solicitudes. Gemini es el proveedor inicial. Anthropic es opcional para texto. Con Anthropic se conserva la inserción manual de imágenes.
 - **Límites.** La revisión local usa datos sintéticos. Queda por comprobar el ciclo conectado en dos dispositivos, la calidad y el coste de los modelos reales y la separación por organización. La interfaz móvil es web.
 
-## Hoja de ruta y condiciones para avanzar
+## Condiciones para ampliar el piloto
 
 | Orden | Responsable propuesto | Objetivo específico | Evidencia de cierre |
 | --- | --- | --- | --- |
@@ -56,7 +108,7 @@ El cuarto bloque es la evaluación. La web permite entre 3 y 12 bloques. Functio
 
 Primero se establece la línea base. Los objetivos numéricos de mejora se fijarán con la institución después del primer ciclo.
 
-## Siguiente entrega
+## Validaciones pendientes en un entorno conectado
 
 1. Ejecutar el recorrido de inscripción y entrega en un entorno de pruebas conectado, con dos cuentas y dos dispositivos.
 2. Revisar los cuatro borradores con Gemini real, incluyendo una imagen aceptada y otra descartada. Medir coste y latencia. Verificar el proveedor alternativo sin llamadas implícitas a Gemini.
