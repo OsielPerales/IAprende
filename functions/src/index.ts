@@ -1,3 +1,4 @@
+import { isObjective } from './ai/director.js'
 import { generateIllustration } from './ai/image.js'
 import { provider, providerSecret } from './ai/provider.js'
 /** Authenticated HTTP APIs; scheduled jobs use their managed service identity. */
@@ -39,8 +40,9 @@ export const generateCourseFromTopicFn = onRequest({ ...options, timeoutSeconds:
   const topic = text(body, 'topic', 1000), context = text(body, 'industryContext', 4000)
   const count = number(body, 'numBloques', 1, 12, 7)
   if (!Number.isInteger(count)) throw new HttpError(400, 'numBloques debe ser entero.')
+  if (body.objetivo !== undefined && !isObjective(body.objetivo)) throw new HttpError(400, 'Objetivo inválido.')
   await spend()
-  return generateCourseFromTopic(topic, context, maestro, count)
+  return generateCourseFromTopic(topic, context, maestro, count, body.objetivo)
 }))
 export const queryClassDataFn = onRequest(options, protectedPost(async (body, who, spend) => {
   const maestro = instructorId(who, body.maestroId), query = text(body, 'query', 2000)

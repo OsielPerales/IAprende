@@ -52,3 +52,15 @@ it('restricts the tutor to learner-facing cues', () => {
   expect(tutorContext({ tipo: 'tarjetas_flip', contenido: { tarjetas: data.elementos } })).toBe('tarjetas_flip — A · B')
   expect(tutorContext({ tipo: 'simulador', contenido: data })).not.toContain('Ejemplo')
 })
+
+it('uses the instructor override for the model request, validation and saved draft', async () => {
+  vi.clearAllMocks()
+  const tipos = ['caso_etico', 'simulador', 'campo_libre', 'cuestionario']
+  const input = { titulo: 'Curso', descripcion: 'Ejemplo', bloques: tipos.map(tipo => ({ tipo, contenido: data })) }
+  fake.ai.mockResolvedValueOnce({ content: [{ type: 'tool_use', input }] })
+  await generateCourseFromTopic('Identificar señales', 'Taller', 'teacher', 4, 'decision')
+  expect(fake.ai.mock.calls[0][1].messages[0].content).toContain(tipos.join(' → '))
+  expect(fake.set.mock.calls[0][1]).toMatchObject({ objetivo_pedagogico: 'decision', publicado: false })
+  expect(fake.set.mock.calls.slice(1).map(call => call[1].tipo)).toEqual(tipos)
+  expect(fake.commit).toHaveBeenCalledTimes(1)
+})

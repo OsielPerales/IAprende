@@ -20,12 +20,12 @@
 
 | Comprobación | Resultado local |
 | --- | --- |
-| npm run check | 84 pruebas y compilación de web, Functions y MCP |
+| npm run check | 97 pruebas y compilación de web, Functions y MCP |
 | Firestore en emulador con tests/firestore.rules.test.mjs | 18 pruebas aprobadas |
 | npm run build:review y npm run test:mobile | Compilación y recorrido Chromium con tres perfiles, vista docente a 360, 390, 768 y 1440 px |
 | node scripts/validate-curso-ia-v3.mjs | 33 bloques, 14 tipos y 135 minutos |
 
-El recorrido de revisión usa datos simulados. Las pruebas de IA usan respuestas controladas. Se repitió npm run check con Node 22.24.0 y Node 24.24.0. Vite advierte sobre archivos de más de 500 kB tras la minificación.
+El recorrido de revisión usa datos simulados. Las pruebas de IA usan respuestas controladas. La validación del director se ejecutó con Node 22.24.0. Vite advierte sobre archivos de más de 500 kB tras la minificación.
 
 ## Permisos docentes y compatibilidad
 
@@ -91,7 +91,7 @@ Los indicadores se calculan con las preguntas vigentes. Cambiar las etiquetas, o
 
 ## Diseño de cursos y tutoría por actividad
 
-En Cursos → Generar con IA se muestran de 3 a 12 bloques. Web, Functions y MCP proponen siete por defecto. Se genera una lección HTML, una infografía, una escena de observación, tarjetas, una simulación de decisiones, una lista de verificación y el cuestionario. Al aumentar la longitud se añaden reflexión, dilema, bitácora, portada y una segunda simulación. El orden depende de la longitud. El modelo proporciona contenido y el servidor construye cada actividad antes de guardar el borrador en un lote.
+En Cursos → Generar con IA se muestran de 3 a 12 bloques. Web, Functions y MCP proponen siete por defecto. En el enfoque integral se genera una lección HTML, una infografía, una escena de observación, tarjetas, una simulación de decisiones, una lista de verificación y el cuestionario. Al aumentar la longitud se añaden reflexión, dilema, bitácora, portada y una segunda simulación. El [director pedagógico](RUMBO_IAPRENDE.md) adapta esta secuencia integral al objetivo y la longitud. El modelo proporciona contenido y el servidor construye cada actividad antes de guardar el borrador en un lote.
 
 - Las simulaciones del generador de cursos usan elementos HTML nativos y texto escapado. Se pueden probar sin credenciales en el diálogo de generación de la versión de revisión.
 - En Imagen → Editar, revisar la escena, generar y elegir Usar ilustración o Descartar. Antes de aceptar, comprobar exactitud y texto alternativo. El editor comprime el resultado a JPEG de hasta 1100 píxeles y menos de 500 000 caracteres en el documento. Para muchos cursos ilustrados conviene migrar los archivos a almacenamiento de objetos y medir el coste de las lecturas.

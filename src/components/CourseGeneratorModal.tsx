@@ -1,4 +1,5 @@
-import { labels, lessonPlan, materialize } from '../../functions/src/ai/lessonBlocks'
+import { directCourse, objectives } from '../../functions/src/ai/director'
+import { labels, materialize } from '../../functions/src/ai/lessonBlocks'
 import { authenticatedFetch } from '../lib/http'
 /**
  * SP2 — Modal de Generación de Cursos desde Lenguaje Natural
@@ -32,6 +33,20 @@ export function CourseGeneratorModal({ maestroId, onClose }: Props) {
   const [context, setContext] = useState('')
   const [numBloques, setNumBloques] = useState(7)
   const [loading, setLoading] = useState(false)
+  const [objetivo, setObjetivo] = useState('auto')
+  const { focus, guidance, plan } = directCourse(topic, numBloques, objetivo)
+  const preview = <section className="space-y-2 rounded-xl bg-cream p-3">
+    <label className="block text-sm font-medium">Objetivo del curso
+      <select value={objetivo} disabled={loading} onChange={e => setObjetivo(e.target.value)}
+        className="mt-1 w-full rounded-lg bg-white p-2 text-sm">
+        {Object.entries(objectives).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      </select>
+    </label>
+    <p aria-live="polite" className="text-sm"><strong>{objectives[focus]}.</strong> {guidance}</p>
+    <ol className="flex flex-wrap gap-1" aria-label="Secuencia del borrador">
+      {plan.map((kind, i) => <li key={i} className="rounded-lg bg-cobalt/10 text-cobalt text-xs px-2 py-1">{i + 1}. {labels[kind]}</li>)}
+    </ol>
+  </section>
   const [error, setError] = useState<string | null>(null)
 
   const handleGenerate = async () => {
@@ -46,7 +61,7 @@ export function CourseGeneratorModal({ maestroId, onClose }: Props) {
           topic: topic.trim(),
           industryContext: context.trim() || 'capacitación industrial general',
           maestroId,
-          numBloques,
+          numBloques, objetivo,
         }),
       })
       if (!res.ok) {
@@ -63,10 +78,13 @@ export function CourseGeneratorModal({ maestroId, onClose }: Props) {
     }
   }
 
-  if (!AI_FUNCTIONS_URL) return <div role="dialog" aria-label="Generación con IA" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-graphite/40">
-    <div className="bg-white rounded-2xl p-6 max-w-md max-h-[90dvh] overflow-y-auto space-y-4">
+  if (!AI_FUNCTIONS_URL) return <div role="dialog" aria-label="Generación con IA" style={{ bottom: 'var(--review-offset, 0px)' }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-graphite/40">
+    <div className="bg-white rounded-2xl p-6 max-w-md max-h-full overflow-y-auto space-y-4">
       <h2 className="font-serif text-xl">Generación con IA</h2>
       <p>La generación de cursos con IA no está habilitada en esta versión. Puedes crear un curso manualmente y revisar los contenidos de ejemplo.</p>
+      <input aria-label="Tema de prueba" className="w-full p-2 border rounded-lg" value={topic}
+        onChange={e => setTopic(e.target.value)} placeholder="Prueba un tema sin guardar" />
+      {preview}
       <h3 className="font-medium">Prueba una simulación de ejemplo</h3>
       <iframe sandbox="" title="Ejemplo de decisión" className="w-full h-72" srcDoc={String(example.html)} />
       <button className="btn-primary" onClick={onClose}>Cerrar</button>
@@ -133,10 +151,8 @@ export function CourseGeneratorModal({ maestroId, onClose }: Props) {
                 <option key={n} value={n}>{n} bloques</option>
               ))}
             </select>
-            <ol className="flex flex-wrap gap-1 mt-3" aria-label="Secuencia del borrador">
-              {lessonPlan(numBloques).map((kind, i) => <li key={i} className="rounded-lg bg-cobalt/10 text-cobalt text-xs px-2 py-1">{i + 1}. {labels[kind]}</li>)}
-            </ol>
-            {numBloques >= 5 && <p className="text-xs mt-2">El borrador incluye una escena descrita. Genera la ilustración desde Editar en el bloque Imagen o pega una URL.</p>}
+            {preview}
+            {plan.includes('imagen') && <p className="text-xs mt-2">El borrador incluye una escena descrita. Genera la ilustración desde Editar en el bloque Imagen o pega una URL.</p>}
           </div>
         </div>
 

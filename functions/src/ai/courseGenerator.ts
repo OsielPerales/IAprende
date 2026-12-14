@@ -1,3 +1,4 @@
+import { directCourse } from './director.js'
 import { lessonPlan, materialize, type Kind } from './lessonBlocks.js'
 /**
  * SP2 — Generador de Cursos desde Lenguaje Natural
@@ -19,12 +20,11 @@ interface GeneratedCourse {
   bloques: GeneratedBloque[]
 }
 
-export function validateCourse(value: unknown, count: number): GeneratedCourse {
+export function validateCourse(value: unknown, count: number, plan = lessonPlan(count)): GeneratedCourse {
   const course = value as GeneratedCourse
   const filled = (s: unknown) => typeof s === 'string' && !!s.trim()
   if (!filled(course?.titulo) || !filled(course.descripcion) || !Array.isArray(course.bloques)
       || course.bloques.length !== count) throw Error('Estructura de curso inválida')
-  const plan = lessonPlan(count)
   const bloques: GeneratedBloque[] = []
   for (const [index, block] of course.bloques.entries()) {
     const tipo = plan[index]
@@ -64,10 +64,11 @@ export async function generateCourseFromTopic(
   topic: string,
   industryContext: string,
   maestroId: string,
-  numBloques = 7
+  numBloques = 7,
+  objective: unknown = 'auto'
 ): Promise<{ cursoId: string; titulo: string; bloquesCount: number }> {
 
-  const plan = lessonPlan(numBloques)
+  const { plan, focus, guidance } = directCourse(topic, numBloques, objective)
   const message = await runAI('course', {
     tools: [{
       name: 'course_structure',
@@ -120,6 +121,7 @@ export async function generateCourseFromTopic(
 Genera un curso completo sobre el siguiente tema:
 Tema: "${topic}"
 Contexto industrial: "${industryContext}"
+Objetivo pedagógico: ${guidance} Evalúa esa habilidad con un caso nuevo en el cuestionario.
 Número de bloques: ${numBloques}
 
 Respeta exactamente este orden de tipos: ${plan.join(' → ')}.
@@ -141,7 +143,7 @@ El contenido debe ser práctico, orientado al trabajador de piso, con ejemplos r
   const toolUse = message.content.find(c => c.type === 'tool_use')
   if (!toolUse || toolUse.type !== 'tool_use') throw new Error('la IA no generó estructura de curso')
 
-  const generated = validateCourse(toolUse.input, numBloques)
+  const generated = validateCourse(toolUse.input, numBloques, plan)
 
   // Write to Firestore atomically
   const batch = db.batch()
@@ -152,6 +154,7 @@ El contenido debe ser práctico, orientado al trabajador de piso, con ejemplos r
     descripcion: generated.descripcion,
     maestro_id: maestroId,
     publicado: false,
+    objetivo_pedagogico: focus,
     created_at: new Date().toISOString(),
     generado_por_ia: true,
   })

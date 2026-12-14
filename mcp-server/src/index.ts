@@ -21,6 +21,7 @@
  *   }
  * }
  */
+import { objectiveSchema } from './generated-ai/ai/director.js'
 import admin from 'firebase-admin'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
@@ -102,6 +103,7 @@ const TOOLS = [
         topic: { type: 'string' },
         industry_context: { type: 'string' },
         maestro_id: { type: 'string' },
+        objetivo: objectiveSchema,
         num_bloques: { type: 'integer', minimum: 1, maximum: 12, default: 7 },
       },
       required: ['topic', 'industry_context', 'maestro_id'],

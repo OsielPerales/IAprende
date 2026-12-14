@@ -177,3 +177,12 @@ it('checks image input and provider availability before quota', async () => {
     expect(mocks.runTransaction).not.toHaveBeenCalled()
   } finally { vi.unstubAllEnvs() }
 })
+
+it('validates the objective before quota and passes the teacher selection to course generation', async () => {
+  mocks.profile.mockResolvedValue({ exists: true, data: () => ({ rol: 'maestro' }) })
+  const body = { topic: 'Privacidad', industryContext: 'Taller' }
+  expect((await call(api.generateCourseFromTopicFn, { ...body, objetivo: 'invalid' }, 'ok')).statusCode).toBe(400)
+  expect(mocks.runTransaction).not.toHaveBeenCalled()
+  await call(api.generateCourseFromTopicFn, { ...body, objetivo: 'visual' }, 'ok')
+  expect(mocks.course).toHaveBeenCalledWith('Privacidad', 'Taller', 'u', 7, 'visual')
+})

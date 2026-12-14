@@ -1,5 +1,7 @@
 # iAprende
 
+[Plan general, objetivos y ruta del piloto](docs/RUMBO_IAPRENDE.md)
+
 iAprende es una aplicación web para organizar cursos, grupos, actividades y evaluaciones de capacitación. El producto combina un LMS con herramientas de apoyo basadas en IA y una interfaz en español diseñada desde una perspectiva humanista: contenido legible, interacción directa y adaptación a distintos tamaños de pantalla.
 
 Este repositorio contiene la aplicación React, las reglas de Firestore, Firebase Cloud Functions, un servidor MCP y documentación de producto y operación. Está configurado para Firebase Hosting y Cloud Functions. La configuración del proyecto Firebase se encuentra en `.firebaserc`; revisa el destino antes de desplegar.
