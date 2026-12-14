@@ -91,6 +91,10 @@ it('checks course structure, question identities, points and markup before savin
     { tipo: 'texto', contenido: lesson }, { tipo: 'cuestionario', contenido: { preguntas } },
   ] }
   expect(validateCourse(course, 2)).toEqual(course)
+  Object.assign(preguntas[0], { competencia: 'Verificar datos', pista: 'x'.repeat(241) })
+  expect(() => validateCourse(course, 2)).toThrow('competencia')
+  Object.assign(preguntas[0], { pista: 'Busca una fuente primaria.' })
+  expect(validateCourse(course, 2)).toEqual(course)
   preguntas[0].id = '1'
   expect(() => validateCourse(course, 2)).toThrow('Pregunta')
   preguntas[0].id = '0'

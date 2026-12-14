@@ -457,6 +457,19 @@ function BlockEditor({ bloque, onUpdate }: { bloque: Bloque; onUpdate: (c: Recor
                             className="w-full px-3 py-2 rounded-lg bg-white border border-graphite/10 text-sm text-graphite focus:outline-none focus:ring-2 focus:ring-orange/30" placeholder="Escribe la pregunta..." />
                         {preg.tipo === 'opcion_multiple' && (
                             <div className="space-y-1.5">
+                                <label className="block text-xs font-medium">Competencia evaluada
+                                    <input value={preg.competencia ?? ''} maxLength={80} placeholder="Ej. Verificación de fuentes"
+                                        className="mt-1 w-full rounded-lg bg-white p-3 text-sm"
+                                        onChange={e => onUpdate({ ...c, preguntas: preguntas.map((q: any, n: number) =>
+                                            n === i ? { ...q, competencia: e.target.value } : q) })} />
+                                </label>
+                                <p className="text-xs text-graphite/70">Usa el mismo nombre en dos o más preguntas. Déjalo vacío para excluir esta pregunta del análisis.</p>
+                                <label className="block text-xs font-medium">Pista para el repaso
+                                    <input value={preg.pista ?? ''} maxLength={240} placeholder="Orienta al alumno sin darle la respuesta"
+                                        className="mt-1 w-full rounded-lg bg-white p-3 text-sm"
+                                        onChange={e => onUpdate({ ...c, preguntas: preguntas.map((q: any, n: number) =>
+                                            n === i ? { ...q, pista: e.target.value } : q) })} />
+                                </label>
                                 {(preg.opciones || []).map((opt: string, oi: number) => (
                                     <div key={oi} className="flex items-center gap-2">
                                         <button onClick={() => { const u = [...preguntas]; u[i] = { ...preg, correcta: oi }; onUpdate({ ...c, preguntas: u }) }}

@@ -25,6 +25,11 @@ function initial(): Data {
   documents[`curso_grupos/${cursoIA.id}_grupo-ejemplo`] = { curso_id: cursoIA.id, grupo_id: 'grupo-ejemplo', fecha_asignacion: '2026-10-30T12:00:00Z' }
   const quiz = bloquesIA.find(b => b.tipo === 'cuestionario')
   if (quiz) documents['respuestas/entrega-ejemplo'] = { alumno_id: 'demo-alumno-001', bloque_id: quiz.id, respuestas: {}, calificacion: null, enviado_at: '2026-10-30T12:00:00Z' }
+  documents['respuestas/entrega-final'] = {
+    alumno_id: 'demo-alumno-001', bloque_id: 'bia-15', calificacion: null,
+    respuestas: { 'final-2': 1, 'final-3': 0, 'final-4': 2, 'final-5': 2 },
+    enviado_at: '2026-10-31T12:00:00Z',
+  }
   documents['notificaciones/notificacion-ejemplo'] = { destinatario_id: 'demo-maestro-001', titulo: 'Revisión visual disponible', cuerpo: 'Puedes revisar cursos, grupos y entregas con datos de ejemplo.', tipo: 'ejemplo', leida: false, created_at: '2026-10-30T12:00:00Z' }
   return documents
 }

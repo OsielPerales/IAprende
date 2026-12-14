@@ -1,3 +1,4 @@
+import { GroupSkills } from '../components/Competencies'
 import { grade } from '../lib/grade'
 import { useState } from 'react'
 import { useStore } from '../store/useStore'
@@ -93,6 +94,9 @@ export function GradebookMaestro() {
 
                         {isGrupoExpanded && (
                             <div className="border-t border-graphite/5">
+                                {cursos.filter(c => assigned.has(c.id)).map(c =>
+                                    <GroupSkills key={c.id} title={c.titulo} course={c.id} roster={alumnos.map(a => a.id)}
+                                        blocks={quizBloques} entries={entries} />)}
                                 {quizBloques.length === 0 ? (
                                     <div className="p-6 text-center text-sm text-graphite/30 font-mono">
                                         No hay cuestionarios publicados aún

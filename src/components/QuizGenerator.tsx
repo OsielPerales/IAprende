@@ -114,6 +114,8 @@ export function QuizGenerator({ blockContent, courseTitle, onInsert, onClose }: 
                                         <span className="text-graphite/30 font-mono text-xs mt-0.5">{i + 1}.</span>
                                         <div className="flex-1">
                                             <p className="text-graphite font-medium leading-snug">{p.texto}</p>
+                                            {p.tipo === 'opcion_multiple' && p.competencia &&
+                                                <p className="text-xs text-cobalt mt-1">Competencia · {p.competencia}</p>}
                                             <div className="flex items-center gap-2 mt-1">
                                                 <span className={`px-2 py-0.5 rounded-full text-xs ${p.tipo === 'abierta'
                                                         ? 'bg-cobalt/10 text-cobalt'

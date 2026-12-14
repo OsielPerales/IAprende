@@ -20,7 +20,7 @@
 
 | Comprobación | Resultado local |
 | --- | --- |
-| npm run check | 78 pruebas y compilación de web, Functions y MCP |
+| npm run check | 84 pruebas y compilación de web, Functions y MCP |
 | Firestore en emulador con tests/firestore.rules.test.mjs | 18 pruebas aprobadas |
 | npm run build:review y npm run test:mobile | Compilación y recorrido Chromium con tres perfiles, vista docente a 360, 390, 768 y 1440 px |
 | node scripts/validate-curso-ia-v3.mjs | 33 bloques, 14 tipos y 135 minutos |
@@ -70,4 +70,21 @@ El tutor usa la lección y hasta dos intercambios previos de la conversación ac
 
 Compartir avance está desactivado inicialmente. Al activarlo, el alumno ve el resumen que se adjunta a su siguiente pregunta. Incluye conteos y una pauta didáctica. Los intervalos iniciales son menos de 70 para explicación guiada, 70 a 89 para práctica y 90 o más para un reto. Sin notas se pide explorar conocimientos previos. Son criterios de orientación y no afectan la calificación. El resumen excluye identificadores, notas exactas, comentarios y respuestas de evaluaciones. El texto que escribe el usuario en el chat sí se envía en modo conectado.
 
-En la revisión móvil, avanzar dos bloques, volver al anterior y abrir el inicio. Con la entrega de ejemplo aparecen tres bloques completados. Continuar debe abrir el tercero, que es el primero pendiente. Abrir el tutor, activar el resumen, enviar una pregunta y desactivar la opción para limpiar el hilo. El modo de revisión simula las respuestas. Queda pendiente comprobar la sincronización entre dos dispositivos conectados al mismo proyecto.
+En la revisión móvil, avanzar dos bloques, volver al anterior y abrir el inicio. Con las dos entregas de ejemplo aparecen cuatro bloques completados. Continuar debe abrir el tercero, que es el primero pendiente. Abrir el tutor, activar el resumen, enviar una pregunta y desactivar la opción para limpiar el hilo. El modo de revisión simula las respuestas. Queda pendiente comprobar la sincronización entre dos dispositivos conectados al mismo proyecto.
+
+## Competencias y práctica por curso
+
+En el editor de cuestionarios, asignar el mismo nombre de competencia a dos o más preguntas de opción múltiple. Añadir una pista específica por pregunta. Para cuestionarios anteriores, las etiquetas son opcionales. Un cuestionario sin etiquetas conserva su calificación y queda fuera del cálculo de competencias. Los generadores de cursos y cuestionarios solicitan estos campos al proveedor. El maestro debe revisar la correspondencia antes de publicar.
+
+| Estado orientativo | Criterio inicial |
+|---|---|
+| Sin evidencia | Ninguna respuesta válida |
+| Por reforzar | Al menos un error |
+| Evidencia parcial | Solo aciertos, pero faltan preguntas o solo existe una |
+| Objetivo alcanzado | Todas las preguntas correctas y al menos dos respuestas |
+
+Cada reactivo cuenta una vez, independientemente de su puntuación. Se toma la última entrega de cada alumno por bloque. El motor omite preguntas abiertas, opciones inválidas y elementos sin etiqueta. La nota manual se conserva. La vista docente agrupa a los alumnos inscritos por curso asignado sin sumar duplicados. La evaluación es formativa y no acredita una competencia profesional.
+
+Para verificar con datos de ejemplo, abrir Calificaciones y desplegar el grupo como maestro. El resumen identifica a un alumno que requiere refuerzo en Verificación de resultados. Como alumno, elegir Repasar en el inicio, seleccionar una opción incorrecta y revisar la pista. Corregir la opción y recargar. La evaluación conserva su 75 %. La práctica es local y no produce una segunda entrega ni un cambio de estado. Para obtener evidencia adicional el docente puede crear otra evaluación.
+
+Los indicadores se calculan con las preguntas vigentes. Cambiar las etiquetas, opciones o claves después de recibir entregas puede alterar la interpretación histórica. Conviene crear otra versión del cuestionario si cambia su contenido. La actualización del ejemplo no modifica los cursos ya guardados en Firestore.

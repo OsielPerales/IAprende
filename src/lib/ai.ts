@@ -95,6 +95,8 @@ export async function askTutor(
 // ── Generador de Quizzes ─────────────────────────────────────────
 
 interface GeneratedQuestion {
+    competencia?: string
+    pista?: string
     id: string
     texto: string
     tipo: 'opcion_multiple' | 'abierta'
@@ -195,6 +197,8 @@ Devuelve SOLO un JSON válido con esta estructura:
       "id": "q1",
       "texto": "pregunta...",
       "tipo": "opcion_multiple",
+      "competencia": "Nombre de la habilidad evaluada",
+      "pista": "Orientación breve sin revelar la respuesta",
       "opciones": ["A", "B", "C", "D"],
       "correcta": 0,
       "puntos": 25
@@ -202,7 +206,7 @@ Devuelve SOLO un JSON válido con esta estructura:
   ]
 }
 
-Incluye 3 preguntas de opción múltiple con 4 opciones y 1 pregunta abierta de aplicación práctica. Los puntos deben sumar 100.`,
+Respeta el número solicitado de preguntas. Si se solicitan tres o más, reserva una abierta para aplicación práctica. Usa cuatro opciones en cada pregunta objetiva. Evalúa la misma competencia en las preguntas objetivas con el mismo nombre (hasta 80 caracteres) y pistas específicas de hasta 240 caracteres. Los puntos deben sumar 100.`,
                 },
                 {
                     role: 'user',
@@ -219,6 +223,11 @@ Incluye 3 preguntas de opción múltiple con 4 opciones y 1 pregunta abierta de 
     const data = await response.json()
     const parsed = JSON.parse(data.choices[0].message.content) as GeneratedQuiz
 
+    if (!Array.isArray(parsed?.preguntas) || parsed.preguntas.some(q => !q ||
+        (q.competencia !== undefined && (typeof q.competencia !== 'string' || q.competencia.length > 80)) ||
+        (q.pista !== undefined && (typeof q.pista !== 'string' || q.pista.length > 240)))) {
+        throw Error('Revisa las competencias y pistas del cuestionario generado.')
+    }
     // Ensure IDs are unique
     return {
         ...parsed,

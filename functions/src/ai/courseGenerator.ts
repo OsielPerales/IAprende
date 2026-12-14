@@ -39,6 +39,10 @@ export function validateCourse(value: unknown, count: number): GeneratedCourse {
     for (const q of questions) {
       if (!filled(q?.id) || ids.has(q.id) || !filled(q.texto) || !Number.isFinite(q.puntos) || q.puntos <= 0)
         throw Error('Pregunta inválida')
+      for (const [field, limit] of [['competencia', 80], ['pista', 240]] as const) {
+        if (q[field] !== undefined && (typeof q[field] !== 'string' || q[field].length > limit))
+          throw Error('Metadatos de competencia inválidos')
+      }
       ids.add(q.id)
       total += q.puntos
       if (q.tipo !== 'abierta' && (q.tipo !== 'opcion_multiple' || !Array.isArray(q.opciones)
@@ -82,6 +86,7 @@ export async function generateCourseFromTopic(
                       properties: {
                         id: { type: 'string' }, texto: { type: 'string' },
                         tipo: { type: 'string', enum: ['opcion_multiple', 'abierta'] },
+                        competencia: { type: 'string' }, pista: { type: 'string' },
                         puntos: { type: 'integer' }, correcta: { type: 'integer' },
                         opciones: { type: 'array', items: { type: 'string' } },
                       },
@@ -110,6 +115,8 @@ Número de bloques: ${numBloques}
 Estructura esperada:
 - ${numBloques - 1} bloque(s) de tipo "texto" con contenido HTML formateado (usa <h2>, <p>, <ul>, <strong>)
 - 1 bloque de tipo "cuestionario" al final con 3 preguntas tipo "opcion_multiple" con opciones + 1 pregunta tipo "abierta" (IDs de texto únicos, correcta con índice desde cero, puntos positivos que deben sumar 100)
+
+Las tres preguntas objetivas deben medir una misma habilidad desde distintos ángulos. En cada una escribe el mismo nombre de habilidad en competencia (máximo 80 caracteres) y una pista específica (máximo 240 caracteres) sin revelar la respuesta.
 
 El contenido debe ser práctico, orientado al trabajador de piso, con ejemplos reales del contexto industrial.`,
     }],

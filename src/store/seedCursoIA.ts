@@ -625,10 +625,10 @@ function check(val){
             html: `
 <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
   <span style="background:#2A4B7C;color:white;padding:4px 12px;border-radius:20px;font-size:13px;font-weight:600">RO — ROL</span>
-  <h2 style="margin:0;font-size:20px">El Poder del ROL en la Arquitectura MoE</h2>
+  <h2 style="margin:0;font-size:20px">Cómo orientar la respuesta con un rol</h2>
 </div>
 
-<p>Recuerda: la IA activa <em>expertos especializados</em> dentro de su red neuronal. El ROL es la instrucción que le dice cuál experto encender.</p>
+<p>Un rol describe la perspectiva que quieres para la respuesta. Especifica la tarea, el público y los criterios de calidad. Verifica el resultado incluso cuando suene convincente.</p>
 
 <h3>Anatomía de un ROL efectivo</h3>
 <ul>
@@ -1385,11 +1385,13 @@ Responde ÚNICAMENTE en JSON: {"score": number, "feedback": "string", "component
             preguntas: [
                 {
                     id: 'final-2',
+                    competencia: 'Diseño de instrucciones',
+                    pista: 'Piensa en cómo cambia el lenguaje al responder desde otra perspectiva.',
                     texto: '¿Por qué es importante asignar un ROL específico a la IA en tu prompt?',
                     tipo: 'opcion_multiple',
                     opciones: [
                         'Para que la IA sea más educada en sus respuestas.',
-                        'Porque activa la arquitectura Mezcla de Expertos (MoE), mejorando la especialización de la respuesta.',
+                        'Porque orienta la perspectiva, el vocabulario y el enfoque de la respuesta.',
                         'No tiene ningún efecto real, es solo formalidad.',
                         'Para aumentar la longitud de la respuesta.',
                     ],
@@ -1398,7 +1400,9 @@ Responde ÚNICAMENTE en JSON: {"score": number, "feedback": "string", "component
                 },
                 {
                     id: 'final-3',
-                    texto: 'Tu IA generó un dato estadístico preciso que no puedes verificar en ninguna fuente. Esto se llama:',
+                    competencia: 'Verificación de resultados',
+                    pista: 'Distingue una propuesta creativa de una afirmación falsa presentada como un hecho.',
+                    texto: 'Comprobaste que la IA inventó una cifra y la atribuyó a una fuente inexistente. ¿Cómo se llama este error?',
                     tipo: 'opcion_multiple',
                     opciones: [
                         'Creatividad computacional.',
@@ -1411,12 +1415,14 @@ Responde ÚNICAMENTE en JSON: {"score": number, "feedback": "string", "component
                 },
                 {
                     id: 'final-4',
+                    competencia: 'Diseño de instrucciones',
+                    pista: 'Piensa qué información necesita la tarea y qué datos puedes omitir.',
                     texto: '¿Cuál de las siguientes afirmaciones sobre el CONTEXTO en un prompt es CORRECTA?',
                     tipo: 'opcion_multiple',
                     opciones: [
                         'Incluir el nombre y RFC del cliente mejora la precisión de la respuesta.',
                         'El contexto debe ser lo más breve posible para ahorrar tokens.',
-                        'Puedes incluir datos reales de tu empresa siempre que uses anonimización para datos personales de terceros.',
+                        'Conviene dar contexto relevante con datos ficticios o autorizados y omitir información confidencial.',
                         'El contexto no es necesario si el ROL es muy específico.',
                     ],
                     correcta: 2,
@@ -1424,6 +1430,8 @@ Responde ÚNICAMENTE en JSON: {"score": number, "feedback": "string", "component
                 },
                 {
                     id: 'final-5',
+                    competencia: 'Verificación de resultados',
+                    pista: 'Identifica quién puede contrastar el resultado antes de utilizarlo.',
                     texto: '¿Quién es el responsable final de la veracidad y consecuencias del contenido generado con IA?',
                     tipo: 'opcion_multiple',
                     opciones: [

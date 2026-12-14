@@ -1,3 +1,4 @@
+import { skillsFor } from '../lib/competencies'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { courseMemory } from '../lib/learningMemory'
@@ -17,6 +18,7 @@ export function CourseMemory({ userId, course }: { userId: string; course: Curso
     }, [userId, course.id, loadProgresoAlumno])
     const memory = courseMemory(userId, course.id, bloques, respuestas, seen ?? [])
     const { next, pending, total, completed, average } = memory
+    const review = skillsFor(course.id, userId, bloques, respuestas).find(s => s.review.length)
     const title = next?.contenido.titulo
     const path = '/app/curso/' + encodeURIComponent(course.id)
     return <article className="bg-white rounded-2xl p-5 shadow-soft border border-graphite/5 space-y-3">
@@ -30,6 +32,8 @@ export function CourseMemory({ userId, course }: { userId: string; course: Curso
                 <div className="text-sm text-graphite/80">{completed.size} de {total} bloques completados{average !== null && ` · Promedio ${average}%`}</div>
                 <progress aria-label="Avance del curso" value={completed.size} max={total} className="block w-full h-2 accent-cobalt" />
                 {pending > 0 && <p className="text-sm text-graphite/70">{pending} en revisión docente</p>}
+                {review && <Link className="block text-cobalt text-sm font-medium underline break-words"
+                    to={'/app/calificaciones?repasar=' + encodeURIComponent(course.id)}>Repasar · {review.name}</Link>}
                 {next ? <Link className="btn-primary text-sm whitespace-normal max-w-full break-words"
                     to={path + '?paso=' + encodeURIComponent(next.id)}>
                     {completed.size ? 'Continuar' : 'Empezar'} · Bloque {next.orden}{typeof title === 'string' && title ? ' · ' + title : ''} →

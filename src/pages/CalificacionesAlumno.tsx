@@ -1,3 +1,5 @@
+import { useSearchParams } from 'react-router-dom'
+import { StudentSkills } from '../components/Competencies'
 import { grade } from '../lib/grade'
 import { useStore } from '../store/useStore'
 import { useAuth } from '../context/AuthContext'
@@ -5,12 +7,14 @@ import { CheckCircle2, Clock, AlertCircle, BookOpen } from 'lucide-react'
 
 export function CalificacionesAlumno() {
     const { user } = useAuth()
+    const [params] = useSearchParams()
+    const review = params.get('repasar')
     const { getCursosDeAlumno, bloques, respuestas } = useStore()
 
     // Get all quiz blocks for published courses
     const cursosPublicados = user ? getCursosDeAlumno(user.id) : []
 
-    const data = cursosPublicados.map((curso) => {
+    const data = [...cursosPublicados].sort((a,b) => Number(b.id === review) - Number(a.id === review)).map((curso) => {
         const cursoBloques = bloques.filter((b) => b.curso_id === curso.id).sort((a, b) => a.orden - b.orden)
         const quizBloques = cursoBloques.filter((b) => b.tipo === 'cuestionario')
 
@@ -102,6 +106,7 @@ export function CalificacionesAlumno() {
                         )}
                     </div>
 
+                    {user && <StudentSkills key={user.id} student={user.id} expand={curso.id === review} course={curso.id} blocks={bloques} entries={respuestas} />}
                     {/* Quiz rows */}
                     {quizData.length === 0 ? (
                         <div className="p-5 text-sm text-graphite/30 text-center font-mono">Sin evaluaciones en este curso</div>
