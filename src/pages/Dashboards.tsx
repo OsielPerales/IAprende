@@ -3,13 +3,13 @@ import { courseMemory } from '../lib/learningMemory'
 import { AIUsage } from '../components/AIUsage'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, Users, BarChart3, TrendingUp, Clock, CheckCircle2, Database, Loader2, CheckCircle } from 'lucide-react'
+import { Library, ClipboardList, ArrowUpRight, BookOpen, Users, BarChart3, TrendingUp, Clock, CheckCircle2, Database, Loader2, CheckCircle } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { useAuth } from '../context/AuthContext'
 import { KnowledgeGapCard } from '../components/KnowledgeGapCard'
 import { AnalyticsChat } from '../components/AnalyticsChat'
 import { db } from '../lib/firebase'
-import { doc, setDoc, collection, addDoc, getDocs, query, where, deleteDoc } from 'firebase/firestore'
+import { doc, writeBatch } from 'firebase/firestore'
 import { cursoIA, bloquesIA } from '../store/seedCursoIA'
 
 export function AlumnoDashboard() {
@@ -197,23 +197,19 @@ export function AdminDashboard() {
         setSeedStatus('loading')
         setSeedMsg('')
         try {
-            const maestroId = user?.id || cursoIA.maestro_id
-
-            // 1. Delete all existing blocks for this course to avoid orphans
-            const oldSnap = await getDocs(query(collection(db, 'bloques'), where('curso_id', '==', cursoIA.id)))
-            const deletePromises = oldSnap.docs.map(d => deleteDoc(doc(db, 'bloques', d.id)))
-            await Promise.all(deletePromises)
-
-            // 2. Write (or overwrite) the course document
-            await setDoc(doc(db, 'cursos', cursoIA.id), { ...cursoIA, maestro_id: maestroId })
-
-            // 3. Write all 45 blocks
+            if (!user) return
+            const id = crypto.randomUUID()
+            const batch = writeBatch(db)
+            const created_at = new Date().toISOString()
+            batch.set(doc(db, 'cursos', id), { ...cursoIA, id, titulo: cursoIA.titulo + ' · Ejemplo', creado_por_demo: true,
+                publicado: false, maestro_id: user.id, created_at })
             for (const bloque of bloquesIA) {
-                await setDoc(doc(db, 'bloques', bloque.id), bloque)
+                const key = crypto.randomUUID()
+                batch.set(doc(db, 'bloques', key), { ...bloque, id: key, curso_id: id, created_at })
             }
-
+            await batch.commit()
             setSeedStatus('done')
-            setSeedMsg(`Curso re-cargado: ${oldSnap.size} bloques eliminados → ${bloquesIA.length} bloques nuevos creados.`)
+            setSeedMsg('Borrador creado. Puedes revisarlo en Cursos.')
         } catch (e: any) {
             setSeedStatus('error')
             setSeedMsg(`Error: ${e.message}`)
@@ -229,12 +225,25 @@ export function AdminDashboard() {
         : 0
 
     return (
-        <div className="max-w-6xl mx-auto space-y-8">
-            <div>
-                <h1 className="font-serif text-3xl text-graphite mb-1">Administración</h1>
-                <p className="text-graphite/50 text-sm">Gestión integral de la plataforma iAprende.</p>
+        <div className="max-w-5xl mx-auto space-y-6">
+            <header>
+                <h1 className="text-3xl text-graphite mb-1">Administración</h1>
+                <p className="text-graphite/75 text-sm">Elige una tarea para continuar en la academia de Desarrollos Elaborados.</p>
+            </header>
+            <div className="grid sm:grid-cols-3 gap-3">
+              {[
+                { name: 'Necesidades', url: '/admin/necesidades', info: 'Registra un problema o revisa una propuesta.', Icon: ClipboardList, color: 'bg-mint' },
+                { name: 'Biblioteca', url: '/admin/biblioteca', info: 'Guarda y revisa el conocimiento del equipo.', Icon: Library, color: 'bg-lavender' },
+                { name: 'Cursos', url: '/admin/cursos', info: 'Crea, edita y publica capacitaciones.', Icon: BookOpen, color: 'bg-orange/20' },
+              ].map(({name,url,info,Icon,color}) => <Link key={url} to={url}
+                className="bg-white rounded-2xl border border-graphite/10 p-4 sm:p-5 hover:border-cobalt/40 hover:shadow-soft flex items-center sm:items-start sm:flex-col gap-3 relative">
+                <span className={'w-11 h-11 rounded-xl grid place-items-center text-cobalt shrink-0 ' + color}><Icon size={22}/></span>
+                <div className="pr-6"><h2 className="text-xl text-cobalt">{name}</h2><p className="text-sm mt-1 text-graphite/75">{info}</p></div>
+                <ArrowUpRight className="absolute right-4 top-5 text-cobalt" size={18}/>
+              </Link>)}
             </div>
-
+            <details className="bg-white rounded-2xl border border-graphite/10 p-4">
+              <summary className="cursor-pointer text-sm font-medium text-cobalt">Indicadores de la academia · {usuarios.length} usuario{usuarios.length !== 1 && 's'} · {cursos.length} curso{cursos.length !== 1 && 's'}</summary>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 {[
                     { icon: Users, label: 'Usuarios totales', value: String(usuarios.length), color: 'text-cobalt', bg: 'bg-cobalt/10' },
@@ -252,28 +261,31 @@ export function AdminDashboard() {
                 ))}
             </div>
 
-            {/* Seed Curso IA */}
+            </details>
+            <AIUsage />
+            <details className="bg-white rounded-2xl border border-graphite/10 p-4">
+              <summary className="cursor-pointer text-sm text-cobalt font-medium">Material de ejemplo</summary>
             <div className="bg-white rounded-2xl p-6 shadow-soft border border-orange/20">
                 <div className="flex items-center justify-between flex-wrap gap-4">
                     <div>
                         <h2 className="font-serif text-lg text-graphite flex items-center gap-2">
                             <Database className="w-5 h-5 text-orange" />
-                            Cargar Curso Demo
+                            Explorar un curso de ejemplo
                         </h2>
                         <p className="text-sm text-graphite/50 mt-1">
-                            Carga el curso <strong>IA Estratégica y Diseño de Instrucciones</strong> con {bloquesIA.length} bloques completos al Firestore.
-                            Si ya existe, lo sobreescribe (actualiza).
+                            Crea una copia de <strong>IA Estratégica</strong> con {bloquesIA.length} bloques en borrador.
+                            Los cursos existentes se conservan.
                         </p>
                     </div>
                     <button
                         onClick={handleSeedCurso}
-                        disabled={seedStatus === 'loading'}
+                        disabled={seedStatus === 'loading' || seedStatus === 'done'}
                         className={`btn-primary gap-2 flex-shrink-0 ${seedStatus === 'loading' ? 'opacity-70' : ''}`}
                     >
                         {seedStatus === 'loading' && <Loader2 className="w-4 h-4 animate-spin" />}
                         {seedStatus === 'done' && <CheckCircle className="w-4 h-4" />}
                         {seedStatus === 'idle' || seedStatus === 'error' ? <Database className="w-4 h-4" /> : null}
-                        {seedStatus === 'loading' ? 'Cargando...' : seedStatus === 'done' ? 'Listo' : 'Cargar Curso'}
+                        {seedStatus === 'loading' ? 'Cargando...' : seedStatus === 'done' ? 'Listo' : 'Crear copia'}
                     </button>
                 </div>
                 {seedMsg && (
@@ -283,7 +295,9 @@ export function AdminDashboard() {
                 )}
             </div>
 
-            <AIUsage />
+            </details>
+            <details className="bg-white rounded-2xl border border-graphite/10 p-4">
+              <summary className="cursor-pointer text-sm text-cobalt font-medium">Usuarios por rol y altas recientes</summary>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <div className="bg-white rounded-2xl p-6 shadow-soft border border-graphite/5">
                     <h2 className="font-serif text-lg text-graphite mb-4">Usuarios por rol</h2>
@@ -333,6 +347,7 @@ export function AdminDashboard() {
                     )}
                 </div>
             </div>
+            </details>
         </div>
     )
 }

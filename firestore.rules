@@ -39,6 +39,26 @@ service cloud.firestore {
         || request.resource.data.publicado == resource.data.publicado);
       allow delete: if isMaestroOrAdmin();
     }
+    match /academy_knowledge/{id} {
+      function nonempty(value, limit) {
+        return value is string && value.size() <= limit && value.matches('(?s).*[^[:space:]].*');
+      }
+      function validResource(d) {
+        return d.keys().hasOnly(['title','source','kind','body','area','author','updated','revision','state'])
+          && d.author == request.auth.uid && d.revision is int && d.updated is string && d.updated.size() <= 32
+          && d.kind in ['procedimiento','entrevista','experiencia','documento']
+          && nonempty(d.title, 120) && nonempty(d.source, 180) && nonempty(d.area, 80) && nonempty(d.body, 4000);
+      }
+      allow read: if isAdmin();
+      allow create: if isAdmin() && validResource(request.resource.data)
+        && request.resource.data.revision == 1 && request.resource.data.state == 'draft';
+      allow update: if isAdmin() && validResource(request.resource.data)
+        && request.resource.data.revision == resource.data.revision + 1
+        && ((resource.data.state == 'draft' && request.resource.data.state == 'draft')
+          || (request.resource.data.state in ['approved','draft'] && request.resource.data.state != resource.data.state
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revision','state','updated','author'])));
+      allow delete: if false;
+    }
     // Only the server records reviews, decisions, projects and publication events.
     match /academy_reviews/{path=**} { allow read: if isAdmin(); allow write: if false; }
     match /academy_projects/{id} { allow read: if isAdmin(); allow write: if false; }

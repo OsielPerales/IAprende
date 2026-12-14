@@ -15,6 +15,8 @@ import { GruposAlumno } from './pages/GruposAlumno'
 import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { useStore } from './store/useStore'
 import './index.css'
+import { AcademyInbox } from './components/AcademyAudit'
+const Knowledge = lazy(() => import('./pages/Knowledge'))
 
 const CursoIAInteractivoV3Preview = lazy(() => import('./pages/CursoIAInteractivoV3Preview').then(m => ({ default: m.CursoIAInteractivoV3Preview })))
 
@@ -89,6 +91,8 @@ function App() {
 
                     {/* ── Admin ── */}
                     <Route path="/admin" element={<RoleGuard allowedRoles={['admin']}><AppLayout><AdminDashboard /></AppLayout></RoleGuard>} />
+                    <Route path="/admin/biblioteca" element={<RoleGuard allowedRoles={['admin']}><AppLayout><Suspense fallback={<p>Cargando biblioteca…</p>}><Knowledge /></Suspense></AppLayout></RoleGuard>} />
+                    <Route path="/admin/necesidades" element={<RoleGuard allowedRoles={['admin']}><AppLayout><AcademyInbox /></AppLayout></RoleGuard>} />
                     <Route path="/admin/usuarios" element={<RoleGuard allowedRoles={['admin']}><AppLayout><GestionUsuarios /></AppLayout></RoleGuard>} />
                     <Route path="/admin/grupos" element={<RoleGuard allowedRoles={['admin']}><AppLayout><GruposAdmin /></AppLayout></RoleGuard>} />
                     <Route path="/admin/curso-ia-v3/preview" element={<RoleGuard allowedRoles={['admin']}><AppLayout><Suspense fallback={<div className="p-6 text-graphite/60">Cargando vista previa…</div>}><CursoIAInteractivoV3Preview /></Suspense></AppLayout></RoleGuard>} />

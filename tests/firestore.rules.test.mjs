@@ -209,3 +209,25 @@ test('academy decisions are server-only, reports are private and publishing requ
   await assertFails(updateDoc(doc(user('other'), 'cursos/c'), { maestro_id: 'other' }))
   await assertSucceeds(updateDoc(course, { titulo: 'Curso' }))
 })
+
+test('knowledge stays private and revisions separate approval from changes', async () => {
+  const record = { title: 'Guía', area: 'Calidad', kind: 'procedimiento', body: 'Paso 1\nPaso 2', source: 'Manual', author: 'admin', revision: 1, updated: '2026-12-14', state: 'draft' }
+  const ref = doc(user('admin'), 'academy_knowledge/r')
+  await assertFails(setDoc(ref, { ...record, state: 'approved' }))
+  await assertFails(setDoc(ref, { ...record, title: '  ' }))
+  await assertFails(setDoc(ref, { ...record, body: 'x'.repeat(4001) }))
+  await assertSucceeds(setDoc(ref, record))
+  for (const uid of ['a','t']) {
+    const db = user(uid)
+    await assertFails(getDoc(doc(db,'academy_knowledge/r')))
+    await assertFails(getDocs(collection(db,'academy_knowledge')))
+    await assertFails(setDoc(doc(db,'academy_knowledge/test'), { ...record, author: uid }))
+  }
+  await assertFails(updateDoc(ref, { revision: 2, state: 'approved', body: 'Cambio' }))
+  await assertSucceeds(updateDoc(ref, { revision: 2, state: 'approved' }))
+  await assertFails(updateDoc(ref, { revision: 3, body: 'Cambio' }))
+  await assertFails(updateDoc(ref, { revision: 2, state: 'draft' }))
+  await assertSucceeds(updateDoc(ref, { revision: 3, state: 'draft' }))
+  await assertSucceeds(updateDoc(ref, { revision: 4, body: 'Mejora' }))
+  await assertFails(deleteDoc(ref))
+})

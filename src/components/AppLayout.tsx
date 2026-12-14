@@ -1,10 +1,9 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import {
-    LayoutDashboard,
+    Library, ClipboardList, LayoutDashboard,
     BookOpen,
     Users,
-    Settings,
     LogOut,
     GraduationCap,
     BarChart3,
@@ -15,7 +14,7 @@ import {
     Play,
     Globe,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import type { UserRole } from '../types'
 import { useStore } from '../store/useStore'
 import { NotificationsPanel } from './NotificationsPanel'
@@ -28,24 +27,26 @@ interface NavItem {
 
 const navByRole: Record<UserRole, NavItem[]> = {
     alumno: [
-        { label: 'Mi Dashboard', path: '/app', icon: LayoutDashboard },
+        { label: 'Inicio', path: '/app', icon: LayoutDashboard },
         { label: 'Mis Cursos', path: '/app/cursos', icon: BookOpen },
         { label: 'Mis Grupos', path: '/app/grupos', icon: Users },
         { label: 'Calificaciones', path: '/app/calificaciones', icon: BarChart3 },
     ],
     maestro: [
-        { label: 'Dashboard', path: '/maestro', icon: LayoutDashboard },
+        { label: 'Inicio', path: '/maestro', icon: LayoutDashboard },
         { label: 'Mis Cursos', path: '/maestro/cursos', icon: FolderOpen },
         { label: 'Impartir Curso', path: '/maestro/impartir', icon: Play },
         { label: 'Mis Grupos', path: '/maestro/grupos', icon: Users },
         { label: 'Calificaciones', path: '/maestro/calificaciones', icon: BarChart3 },
     ],
     admin: [
-        { label: 'Dashboard', path: '/admin', icon: LayoutDashboard },
-        { label: 'Usuarios', path: '/admin/usuarios', icon: UserCog },
-        { label: 'Grupos', path: '/admin/grupos', icon: Users },
+        { label: 'Inicio', path: '/admin', icon: LayoutDashboard },
+        { label: 'Necesidades', path: '/admin/necesidades', icon: ClipboardList },
+        { label: 'Biblioteca', path: '/admin/biblioteca', icon: Library },
         { label: 'Cursos', path: '/admin/cursos', icon: BookOpen },
-        { label: 'Configuración', path: '/admin/config', icon: Settings },
+        { label: 'Calificaciones', path: '/admin/calificaciones', icon: BarChart3 },
+        { label: 'Grupos', path: '/admin/grupos', icon: Users },
+        { label: 'Usuarios', path: '/admin/usuarios', icon: UserCog },
     ],
 }
 
@@ -60,6 +61,29 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         ? notificaciones.filter(n => n.destinatario_id === user.id)
         : []
 
+    const menuButton = useRef<HTMLButtonElement>(null)
+    const closeButton = useRef<HTMLButtonElement>(null)
+
+    useEffect(() => {
+        window.scrollTo(0, 0)
+    }, [location.pathname])
+
+    useEffect(() => {
+        if (!sidebarOpen) return
+        closeButton.current?.focus()
+        const screen = window.matchMedia('(min-width: 1024px)')
+        const dismiss = () => setSidebarOpen(false)
+        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') dismiss() }
+        const trigger = menuButton.current
+        document.addEventListener('keydown', onKey)
+        screen.addEventListener('change', dismiss)
+        return () => {
+            document.removeEventListener('keydown', onKey)
+            screen.removeEventListener('change', dismiss)
+            trigger?.focus({ preventScroll: true })
+        }
+    }, [sidebarOpen])
+
     if (!user) return null
     const navItems = navByRole[user.rol]
 
@@ -73,13 +97,13 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     return (
         <div className="min-h-screen flex bg-cream">
             {/* Sidebar */}
-            <aside
+            <aside id="menu-principal"
                 className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-graphite/8 flex flex-col transition-transform duration-300
-                    lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
+                    lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full invisible lg:visible'}
                 `}
             >
                 {/* Logo */}
-                <div className="p-5 border-b border-graphite/8">
+                <div className="flex items-center justify-between px-4 py-3 border-b border-graphite/8">
                     <Link to="/" className="flex items-center gap-2.5">
                         <div className="w-9 h-9 bg-orange rounded-xl flex items-center justify-center">
                             <GraduationCap className="w-5 h-5 text-white" />
@@ -91,20 +115,25 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                             </span>
                         </div>
                     </Link>
+                    <button ref={closeButton} aria-label="Cerrar menú" onClick={() => setSidebarOpen(false)}
+                        className="lg:hidden grid place-items-center w-11 h-11 rounded-xl hover:bg-graphite/5">
+                        <X size={20} />
+                    </button>
                 </div>
 
                 {/* Nav items */}
                 <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
                     {navItems.map((item) => {
-                        const isActive = location.pathname === item.path
+                        const isActive = location.pathname === item.path ||
+                            (item.path.endsWith('/cursos') && location.pathname.startsWith(item.path.slice(0,-1) + '/'))
                         return (
                             <Link
                                 key={item.path}
-                                to={item.path}
+                                to={item.path} aria-current={isActive ? "page" : undefined}
                                 onClick={() => setSidebarOpen(false)}
                                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${isActive
-                                    ? 'bg-orange/10 text-orange font-medium'
-                                    : 'text-graphite/60 hover:bg-graphite/5 hover:text-graphite'
+                                    ? 'bg-cobalt/10 text-cobalt font-medium'
+                                    : 'text-graphite/80 hover:bg-graphite/5 hover:text-graphite'
                                     }`}
                             >
                                 <item.icon className="w-[18px] h-[18px]" />
@@ -153,16 +182,17 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             )}
 
             {/* Main content */}
-            <div className="flex-1 w-full lg:ml-64 flex flex-col min-h-screen">
+            <div inert={sidebarOpen} className="flex-1 min-w-0 w-full lg:ml-64 flex flex-col min-h-screen">
                 {/* Top bar */}
                 <header className="sticky top-0 z-20 bg-cream/80 backdrop-blur-md border-b border-graphite/5">
                     <div className="flex items-center justify-between h-14 px-4 lg:px-8">
                         <button
-                            onClick={() => setSidebarOpen(!sidebarOpen)}
+                            ref={menuButton} aria-controls="menu-principal" aria-expanded={sidebarOpen}
+                            onClick={() => setSidebarOpen(true)}
                             className="lg:hidden p-2.5 rounded-lg hover:bg-graphite/5 transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center"
-                            aria-label={sidebarOpen ? 'Cerrar menú' : 'Abrir menú'}
+                            aria-label="Abrir menú"
                         >
-                            {sidebarOpen ? <X className="w-5 h-5 text-graphite" /> : <Menu className="w-5 h-5 text-graphite" />}
+                            <Menu className="w-5 h-5 text-graphite" />
                         </button>
                         <div className="text-xs text-graphite/40 font-mono hidden lg:block">
                             Plataforma iAprende · Desarrollos Elaborados

@@ -1,8 +1,8 @@
 # iAprende · Avance de fase 2
 
-13 de diciembre de 2026 · Base de integración `revision/curso-v3-integrado` en `5531517`. El curso de ejemplo sigue como borrador.
+14 de diciembre de 2026 · Base de integración `revision/curso-v3-integrado` en `5531517`. El curso de ejemplo sigue como borrador.
 
-Ver también [auditoría pedagógica y diseño avanzado](ACADEMIA_Y_AUDITORIA.md).
+Ver la [guía de las nuevas páginas](GUIA_INTERFAZ.md) y [auditoría pedagógica y diseño avanzado](ACADEMIA_Y_AUDITORIA.md).
 
 ## Cómo comprobar el flujo
 
@@ -22,9 +22,10 @@ Ver también [auditoría pedagógica y diseño avanzado](ACADEMIA_Y_AUDITORIA.md
 
 | Comprobación | Resultado local |
 | --- | --- |
-| npm run check | 113 pruebas y compilación de web, Functions y MCP |
-| Firestore en emulador con tests/firestore.rules.test.mjs | 19 pruebas aprobadas |
-| npm run build:review y npm run test:mobile | Compilación y recorrido Chromium con tres perfiles, vista docente a 360, 390, 768 y 1440 px |
+| npm run check | 116 pruebas y compilación de web, Functions y MCP |
+| Firestore en emulador con tests/firestore.rules.test.mjs | 20 pruebas aprobadas |
+| Firestore en emulador con tests/academy.emulator.mjs | 1 prueba de integración aprobada |
+| npm run build:review y npm run test:mobile | Compilación y recorrido Chromium con tres perfiles, Administración a 360, 768 y 1440 px y vista docente a 360, 390, 768 y 1440 px |
 | node scripts/validate-curso-ia-v3.mjs | 33 bloques, 14 tipos y 135 minutos |
 
 El recorrido de revisión usa datos simulados. Las pruebas de IA usan respuestas controladas. La validación del director se ejecutó con Node 22.24.0. Vite advierte sobre archivos de más de 500 kB tras la minificación.

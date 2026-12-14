@@ -1,4 +1,5 @@
-import { NeedIntake, AcademyInbox, AcademyAudit, Findings, academyPost } from '../components/AcademyAudit'
+import { WorkspaceGuide } from '../components/WorkspaceGuide'
+import { AcademyAudit, Findings, academyPost } from '../components/AcademyAudit'
 import { inspect } from '../../functions/src/audit'
 import { IllustrationStudio } from '../components/IllustrationStudio'
 import { useState } from 'react'
@@ -6,7 +7,7 @@ import { Link } from 'react-router-dom'
 import { useStore } from '../store/useStore'
 import { useAuth } from '../context/AuthContext'
 import {
-    Plus, Eye, EyeOff, Trash2, ArrowRight, GripVertical, FileText, Image,
+    Plus, Eye, EyeOff, Trash2, ArrowRight, FileText, Image,
     ClipboardList, Code2, ChevronUp, ChevronDown, X, Sparkles, Cpu, Play,
     SplitSquareHorizontal, BookMarked, Wand2,
     BookOpen, Columns2, LayoutGrid, Table2, CheckSquare, PenLine, Scale, Map, UserCircle,
@@ -50,6 +51,8 @@ export function CursosMaestro() {
         } catch (e) { setPublication(e instanceof Error ? e.message : 'No se pudo actualizar el curso.') }
         finally { setSaving(false) }
     }
+    const [search, setSearch] = useState('')
+    const [visibility, setVisibility] = useState('all')
     const [showNew, setShowNew] = useState(false)
     const [showAIGenerator, setShowAIGenerator] = useState(false)
     const [newTitle, setNewTitle] = useState('')
@@ -57,26 +60,25 @@ export function CursosMaestro() {
     const misCursos = user?.rol === 'admin'
         ? cursos
         : cursos.filter((c) => c.maestro_id === user?.id || c.publicado)
-    const handleCreate = () => {
+    const visible = misCursos.filter(c => (visibility === 'all' || c.publicado === (visibility === 'published')) &&
+        (c.titulo + ' ' + c.descripcion).toLowerCase().includes(search.trim().toLowerCase()))
+    const handleCreate = async () => {
         if (!newTitle.trim() || !user) return
-        addCurso({ titulo: newTitle, descripcion: newDesc, maestro_id: user.id, publicado: false })
+        setSaving(true)
+        try { await addCurso({ titulo: newTitle.trim(), descripcion: newDesc, maestro_id: user.id, publicado: false }) }
+        catch { setPublication('No se pudo crear el curso. Revisa tu conexión y vuelve a intentarlo.'); return }
+        finally { setSaving(false) }
+        setVisibility('all'); setSearch(''); setPublication('')
         setNewTitle(''); setNewDesc(''); setShowNew(false)
     }
     return (
         <div className="max-w-5xl mx-auto space-y-6">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div>
-                    <h1 className="font-serif text-3xl text-graphite">Mis Cursos</h1>
-                    <p className="text-graphite/50 text-sm mt-1">{misCursos.length} curso{misCursos.length !== 1 ? 's' : ''}</p>
+                    <h1 className="font-serif text-3xl text-graphite">Cursos</h1>
+                    <p className="text-graphite/75 text-sm mt-1">Prepara el contenido en un borrador y revísalo antes de publicar.</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    <Link
-                        to={user?.rol === 'admin' ? '/admin/curso-ia-v3/preview' : '/maestro/curso-ia-v3/preview'}
-                        className="btn-secondary gap-2 text-xs sm:text-sm"
-                        title="Revisar la nueva metodología de curso sin modificar producción"
-                    >
-                        <BookOpen className="w-4 h-4" /> Vista previa IA v3
-                    </Link>
                     {/* SP2: AI Course Generator */}
                     <button
                         onClick={() => setShowAIGenerator(true)}
@@ -86,12 +88,16 @@ export function CursosMaestro() {
                         <Wand2 className="w-4 h-4" />
                         Generar con IA
                     </button>
-                    <button onClick={() => setShowNew(true)} className="btn-primary gap-2">
-                        <Plus className="w-4 h-4" />Nuevo Curso
+                    <button onClick={() => setShowNew(!showNew)} aria-expanded={showNew} className="inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm bg-cobalt text-white">
+                        <Plus className="w-4 h-4" />Nuevo curso
                     </button>
                 </div>
             </div>
-            {user?.rol === 'admin' && <><NeedIntake /><AcademyInbox /></>}
+            <WorkspaceGuide steps={[
+                ['Crea', 'Empieza con Nuevo curso o pide a la IA una secuencia de actividades.'],
+                ['Edita', 'Abre una tarjeta y elige los bloques que quieras corregir. El auditor te indicará qué falta.'],
+                ['Publica', 'Abre Más acciones para publicar un curso revisado o retirarlo de la lista de alumnos.'],
+            ]}/>
             {publication && <p role="alert" className="text-red-700">{publication}</p>}
             {/* SP2: AI Course Generator Modal */}
             {showAIGenerator && user && (
@@ -113,50 +119,51 @@ export function CursosMaestro() {
                             rows={2} placeholder="Descripcion breve..." />
                         <div className="flex gap-2">
                             <button onClick={() => setShowNew(false)} className="btn-secondary">Cancelar</button>
-                            <button onClick={handleCreate} className="btn-primary">Crear</button>
+                            <button disabled={saving || !newTitle.trim()} onClick={handleCreate} className="btn-primary">Crear</button>
                         </div>
                     </div>
                 </div>
             )}
-            <div className="space-y-3">
-                {misCursos.map((curso) => {
-                    const bloqueCount = bloques.filter((b) => b.curso_id === curso.id).length
-                    return (
-                        <div key={curso.id} className="bg-white rounded-2xl shadow-soft border border-graphite/5 p-5 hover:shadow-soft-lg transition-all">
-                            <div className="flex items-center justify-between">
-                                <div className="flex-1">
-                                    <div className="flex items-center gap-2 mb-1">
-                                        <h3 className="font-medium text-graphite">{curso.titulo}</h3>
-                                        <span className={`px-2 py-0.5 rounded-full text-xs font-mono ${curso.publicado ? 'bg-green-50 text-green-600' : 'bg-graphite/5 text-graphite/40'}`}>
-                                            {curso.publicado ? 'Publicado' : 'Borrador'}
-                                        </span>
-                                    </div>
-                                    <p className="text-sm text-graphite/50 line-clamp-1">{curso.descripcion}</p>
-                                    <p className="text-xs text-graphite/30 font-mono mt-1">{bloqueCount} bloque{bloqueCount !== 1 ? 's' : ''}</p>
-                                </div>
-                                <div className="flex items-center gap-2 ml-4">
-                                    <button aria-label={curso.publicado ? 'Retirar curso' : 'Publicar curso'} disabled={saving} onClick={() => toggle(curso.id, curso.publicado)} className="btn-ghost p-2">
-                                        {curso.publicado ? <EyeOff className="w-4 h-4 text-graphite/40" /> : <Eye className="w-4 h-4 text-green-500" />}
-                                    </button>
-                                    <button onClick={() => { if (confirm('Eliminar este curso?')) deleteCurso(curso.id) }} className="btn-ghost p-2">
-                                        <Trash2 className="w-4 h-4 text-red-400" />
-                                    </button>
-                                    {user?.rol !== 'admin' && (
-                                        <Link to={`/maestro/curso/${curso.id}/impartir`}
-                                            className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-xl bg-orange/10 text-orange hover:bg-orange/20 transition-colors font-medium">
-                                            <Play className="w-3 h-3" />Impartir
-                                        </Link>
-                                    )}
-                                    <Link to={`/${user?.rol === 'admin' ? 'admin' : 'maestro'}/curso/${curso.id}/editar`}
-                                        className="btn-primary gap-1 text-xs px-3 py-2">
-                                        Editar<ArrowRight className="w-3 h-3" />
-                                    </Link>
-                                </div>
-                            </div>
+            <div className="flex flex-wrap gap-3">
+              <input type="search" aria-label="Buscar cursos" placeholder="Buscar cursos" className="rounded-xl bg-white border border-graphite/15 px-4 h-12 flex-1 min-w-40"
+                value={search} onChange={e => setSearch(e.target.value)} />
+              <select className="bg-white rounded-xl border border-graphite/15 px-3 h-12" aria-label="Estado del curso" value={visibility} onChange={e => setVisibility(e.target.value)}>
+                <option value="all">Todos los estados</option><option value="draft">Borradores</option><option value="published">Publicados</option>
+              </select>
+            </div>
+            {!visible.length && <p className="p-5 bg-white rounded-xl text-sm">{misCursos.length ? 'Sin coincidencias. Cambia el filtro o la búsqueda.' : 'Crea tu primer curso para empezar.'}</p>}
+            <div className="grid gap-4 md:grid-cols-2 items-start">
+                {visible.map(curso => {
+                    const count = bloques.filter(b => b.curso_id === curso.id).length
+                    const admin = user?.rol === 'admin'
+                    return <article key={curso.id} className="min-w-0 rounded-2xl bg-white p-5 border border-graphite/10 space-y-3 break-words">
+                      <div className="flex justify-between gap-2 items-center text-xs">
+                        <span className={'rounded-full px-3 py-1 ' + (curso.publicado ? 'bg-mint text-green-900' : 'bg-lavender text-cobalt')}>
+                          {curso.publicado ? 'Publicado' : 'Borrador'}</span>
+                        <span>{count} bloque{count !== 1 && 's'}</span>
+                      </div>
+                      <h2 className="text-xl">{curso.titulo || 'Sin título'}</h2>
+                      <p className="text-sm text-graphite/75 line-clamp-2">{curso.descripcion || 'Agrega una descripción en el editor.'}</p>
+                      <div className="flex flex-wrap gap-2">
+                        <Link to={`/${admin ? 'admin' : 'maestro'}/curso/${curso.id}/editar`} className="inline-flex items-center gap-2 rounded-xl px-4 min-h-11 text-sm bg-cobalt text-white">
+                          Editar curso <ArrowRight size={15}/></Link>
+                        {!admin && <Link to={`/maestro/curso/${curso.id}/impartir`} className="btn-ghost gap-2"><Play size={15}/>Impartir</Link>}
+                      </div>
+                      {(admin || curso.maestro_id === user?.id) && <details className="border-t border-graphite/10 pt-2 text-sm">
+                        <summary className="text-cobalt cursor-pointer py-2">Más acciones</summary>
+                        <div className="flex gap-2 flex-wrap">
+                          <button disabled={saving} onClick={() => toggle(curso.id, curso.publicado)} className="btn-ghost gap-2">
+                            {curso.publicado ? <EyeOff size={16}/> : <Eye size={16}/>}{curso.publicado ? 'Retirar curso' : 'Publicar curso'}
+                          </button>
+                          <button onClick={() => { if (confirm('¿Eliminar el curso «' + curso.titulo + '»?')) deleteCurso(curso.id) }} className="btn-ghost gap-2 text-red-700"><Trash2 size={16}/>Eliminar</button>
                         </div>
-                    )
+                      </details>}
+                    </article>
                 })}
             </div>
+            <Link className="inline-flex items-center gap-2 text-cobalt text-sm underline" to={user?.rol === 'admin' ? '/admin/curso-ia-v3/preview' : '/maestro/curso-ia-v3/preview'}>
+              <BookOpen size={16}/> Explorar el curso de ejemplo
+            </Link>
         </div>
     )
 }
@@ -206,14 +213,38 @@ export function CursoEditor({ cursoId }: { cursoId: string }) {
     const { cursos, bloques, addBloque, updateBloque, deleteBloque, updateCurso } = useStore()
     const curso = cursos.find((c) => c.id === cursoId)
     const cursoBloques = bloques.filter((b) => b.curso_id === cursoId).sort((a, b) => a.orden - b.orden)
+    const [inserting, setInserting] = useState(false)
+    const [insertError, setInsertError] = useState(false)
+    const [adding, setAdding] = useState(false)
+    const [showAll, displayAll] = useState(false)
+    const [opened, changeOpen] = useState<Set<string>>(new Set())
     const [editingBlock, setEditingBlock] = useState<string | null>(null)
     const [quizGenForBlock, setQuizGenForBlock] = useState<string | null>(null)
     const [showSimGen, setShowSimGen] = useState(false)
 
     if (!curso) return <div className="text-graphite/40 font-mono text-sm">Curso no encontrado</div>
 
-    const handleAddBlock = (tipo: BloqueType) => {
-        addBloque({ curso_id: cursoId, orden: cursoBloques.length + 1, tipo, contenido: defaultContent(tipo) })
+    const handleAddBlock = async (tipo: BloqueType, contenido = defaultContent(tipo)) => {
+        if (inserting) return
+        setInserting(true)
+        setInsertError(false)
+        try {
+            const orden = (cursoBloques.at(-1)?.orden ?? 0) + 1
+            const id = await addBloque({ curso_id: cursoId, orden, tipo, contenido })
+            setAdding(false)
+            setEditingBlock(null)
+            displayAll(false)
+            changeOpen(new Set([id]))
+            requestAnimationFrame(() => {
+                const card = document.getElementById('edit-' + id)
+                card?.scrollIntoView({ block: 'start' })
+                card?.querySelector('button')?.focus({ preventScroll: true })
+            })
+        } catch {
+            setInsertError(true)
+        } finally {
+            setInserting(false)
+        }
     }
     const moveBlock = (index: number, direction: -1 | 1) => {
         const other = index + direction
@@ -224,23 +255,29 @@ export function CursoEditor({ cursoId }: { cursoId: string }) {
 
     return (
         <div className="max-w-4xl mx-auto space-y-6">
-            <div className="bg-white rounded-2xl shadow-soft border border-graphite/5 p-6">
-                <div className="flex items-start justify-between">
-                    <div className="flex-1 mr-4">
-                        <input type="text" value={curso.titulo}
-                            onChange={(e) => updateCurso(cursoId, { titulo: e.target.value })}
-                            className="w-full text-2xl font-serif text-graphite bg-transparent border-none focus:outline-none focus:ring-0 p-0"
-                            placeholder="Titulo del curso" />
-                        <textarea value={curso.descripcion}
-                            onChange={(e) => updateCurso(cursoId, { descripcion: e.target.value })}
-                            className="w-full text-sm text-graphite/60 bg-transparent border-none focus:outline-none focus:ring-0 p-0 mt-2 resize-none"
-                            placeholder="Descripcion del curso..." rows={2} />
-                    </div>
-                    <span className={`px-3 py-1 rounded-full text-xs font-mono ${curso.publicado ? 'bg-green-50 text-green-600' : 'bg-graphite/5 text-graphite/40'}`}>
+            <div className="bg-white rounded-2xl shadow-soft border border-graphite/5 p-5 space-y-3 break-words">
+                <div className="flex items-center justify-between text-xs text-graphite/75">
+                    <span className={`px-3 py-1 rounded-full ${curso.publicado ? 'bg-mint text-green-900' : 'bg-lavender text-cobalt'}`}>
                         {curso.publicado ? 'Publicado' : 'Borrador'}
                     </span>
+                    <span>{cursoBloques.length} bloque{cursoBloques.length !== 1 && 's'}</span>
                 </div>
-                <div className="text-xs text-graphite/30 font-mono mt-3">{cursoBloques.length} bloques</div>
+                <h1 className="text-2xl leading-tight">{curso.titulo || 'Sin título'}</h1>
+                {curso.descripcion && <p className="text-sm text-graphite/75 line-clamp-2">{curso.descripcion}</p>}
+                <details className="text-sm space-y-3">
+                    <summary className="cursor-pointer text-cobalt py-2">Editar título y descripción</summary>
+                    <p className="text-graphite/75">Los cambios se guardan al escribir. Usa información apta para usuarios registrados.</p>
+                    <label className="block">Título del curso
+                        <textarea rows={2} value={curso.titulo}
+                            onChange={e => updateCurso(cursoId, { titulo: e.target.value.replace(/\n/g, ' ') })}
+                            className="mt-1 w-full rounded-xl border border-graphite/20 p-3 text-base" />
+                    </label>
+                    <label className="block">Descripción del curso
+                        <textarea rows={4} value={curso.descripcion}
+                            onChange={e => updateCurso(cursoId, { descripcion: e.target.value })}
+                            className="mt-1 w-full rounded-xl border border-graphite/20 p-3 text-base" />
+                    </label>
+                </details>
             </div>
 
             <Findings title={curso.titulo} blocks={cursoBloques} edit={id => {
@@ -248,62 +285,25 @@ export function CursoEditor({ cursoId }: { cursoId: string }) {
                 requestAnimationFrame(() => document.getElementById('edit-' + id)?.scrollIntoView({ block: 'start' }))
             }} />
             {user?.rol === 'admin' && <AcademyAudit key={curso.id} curso={curso} blocks={cursoBloques} admin={user.id} />}
-            {cursoBloques.map((bloque, index) => {
-                const typeConf = blockTypes.find((bt) => bt.type === bloque.tipo) || { type: bloque.tipo, icon: FileText, label: bloque.tipo, color: 'text-graphite bg-graphite/10' }
-                const isEditing = editingBlock === bloque.id
-                return (
-                    <div id={'edit-' + bloque.id} key={bloque.id}>
-                        {bloque.inicio_pagina && index > 0 && (
-                            <div className="flex items-center gap-3 my-2 px-2">
-                                <div className="flex-1 h-px border-t-2 border-dashed border-orange/30" />
-                                <div className="flex items-center gap-1.5 text-xs text-orange/70 font-mono bg-orange/5 px-3 py-1 rounded-full">
-                                    <BookMarked className="w-3 h-3" />Nueva pagina
-                                </div>
-                                <div className="flex-1 h-px border-t-2 border-dashed border-orange/30" />
-                            </div>
-                        )}
-                        <div className="bg-white rounded-2xl shadow-soft border border-graphite/5 overflow-hidden">
-                            <div className="flex items-center justify-between p-4 border-b border-graphite/5 bg-cream/30">
-                                <div className="flex items-center gap-3">
-                                    <GripVertical className="w-4 h-4 text-graphite/20" />
-                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${typeConf.color}`}>
-                                        <typeConf.icon className="w-4 h-4" />
-                                    </div>
-                                    <span className="text-sm font-medium text-graphite capitalize">{bloque.tipo}</span>
-                                    <span className="text-xs text-graphite/30 font-mono">#{index + 1}</span>
-                                    {bloque.inicio_pagina && <span className="text-xs bg-orange/10 text-orange px-2 py-0.5 rounded-full font-mono">pag.inicio</span>}
-                                </div>
-                                <div className="flex items-center gap-1">
-                                    <button
-                                        onClick={() => updateBloque(bloque.id, { inicio_pagina: !bloque.inicio_pagina })}
-                                        className={`p-1.5 rounded-lg transition-colors ${bloque.inicio_pagina ? 'bg-orange/10 text-orange' : 'text-graphite/30 hover:text-graphite hover:bg-cream'}`}
-                                        title={bloque.inicio_pagina ? 'Quitar corte de pagina' : 'Nueva pagina aqui'}>
-                                        <BookMarked className="w-3.5 h-3.5" />
-                                    </button>
-                                    <button onClick={() => moveBlock(index, -1)} disabled={index === 0} className="btn-ghost p-1.5 disabled:opacity-20"><ChevronUp className="w-4 h-4" /></button>
-                                    <button onClick={() => moveBlock(index, 1)} disabled={index === cursoBloques.length - 1} className="btn-ghost p-1.5 disabled:opacity-20"><ChevronDown className="w-4 h-4" /></button>
-                                    <button onClick={() => setEditingBlock(isEditing ? null : bloque.id)}
-                                        className={`btn-ghost p-1.5 text-xs px-3 ${isEditing ? 'bg-orange/10 text-orange' : ''}`}>
-                                        {isEditing ? 'Cerrar' : 'Editar'}
-                                    </button>
-                                    <button onClick={() => { if (confirm('Eliminar este bloque?')) deleteBloque(bloque.id) }} className="btn-ghost p-1.5">
-                                        <Trash2 className="w-4 h-4 text-red-400" />
-                                    </button>
-                                </div>
-                            </div>
-                            {isEditing && <div className="p-5"><BlockEditor bloque={bloque} onUpdate={(data) => updateBloque(bloque.id, { contenido: data })} /></div>}
-                            {!isEditing && <div className="p-5"><BlockPreview bloque={bloque} /></div>}
-                        </div>
-                    </div>
-                )
-            })}
-
-            <div className="bg-white/50 border-2 border-dashed border-graphite/10 rounded-2xl p-6">
-                <p className="text-center text-sm text-graphite/40 mb-4">Agregar bloque</p>
+            <div className="flex flex-wrap gap-3 items-center justify-between">
+              <div><h2 className="text-xl">Contenido del curso</h2>
+                <p className="text-sm text-graphite/75">Abre un bloque para verlo o editarlo.</p></div>
+              <div className="flex items-center gap-3 flex-wrap">
+                {cursoBloques.length > 0 && <button className="text-sm text-cobalt underline min-h-11" onClick={() => {
+                  displayAll(!showAll && !opened.size && !editingBlock); changeOpen(new Set()); setEditingBlock(null)
+                }}>{showAll || opened.size || editingBlock ? 'Contraer todo' : 'Expandir todo'}</button>}
+                <button aria-expanded={adding} aria-controls="agregar-bloque" className="btn-secondary" onClick={() => setAdding(!adding)}>
+                  {adding ? 'Ocultar opciones' : 'Agregar bloque'}
+                </button>
+              </div>
+            </div>
+            {insertError && <p role="alert" className="text-red-700">No se pudo guardar el bloque. Revisa la conexión e inténtalo de nuevo.</p>}
+            <fieldset disabled={inserting} hidden={!adding} id="agregar-bloque" className="scroll-mt-20 bg-white/50 border-2 border-dashed border-graphite/10 rounded-2xl p-4">
+                <p className="text-center text-sm text-graphite/75 mb-4">Elige el contenido que quieres añadir al final del curso.</p>
                 <div className="flex flex-wrap justify-center gap-3">
                     {blockTypes.map((bt) => (
                         <button key={bt.type} onClick={() => handleAddBlock(bt.type)}
-                            className="flex items-center gap-2 px-4 py-2.5 bg-white rounded-xl border border-graphite/10 hover:border-orange/30 hover:shadow-soft transition-all text-sm text-graphite/60 hover:text-graphite">
+                            className="flex items-center gap-2 px-4 py-2.5 bg-white rounded-xl border border-graphite/10 hover:border-orange/30 hover:shadow-soft transition-all text-sm text-graphite/80 hover:text-graphite">
                             <bt.icon className="w-4 h-4" />{bt.label}
                         </button>
                     ))}
@@ -317,13 +317,75 @@ export function CursoEditor({ cursoId }: { cursoId: string }) {
                         <Cpu className="w-4 h-4" />Simulador IA
                     </button>
                 </div>
-            </div>
+            </fieldset>
 
+            <div className="space-y-2">
+            {cursoBloques.map((bloque, index) => {
+                const typeConf = blockTypes.find((bt) => bt.type === bloque.tipo) || { type: bloque.tipo, icon: FileText, label: bloque.tipo, color: 'text-graphite bg-graphite/10' }
+                const isEditing = editingBlock === bloque.id
+                const open = isEditing || (showAll !== opened.has(bloque.id))
+                const name = String(bloque.contenido.titulo || bloque.contenido.caption || bloque.contenido.alt ||
+                    (bloque.tipo === 'texto' ? String(bloque.contenido.html ?? '').replace(/<[^>]+>/g, ' ').trim().slice(0,100) : '') || typeConf.label)
+                return (
+                    <div id={'edit-' + bloque.id} key={bloque.id} className="scroll-mt-20">
+                        {bloque.inicio_pagina && index > 0 && (
+                            <div className="flex items-center gap-3 my-2 px-2">
+                                <div className="flex-1 h-px border-t-2 border-dashed border-orange/30" />
+                                <div className="flex items-center gap-1.5 text-xs text-orange/70 font-mono bg-orange/5 px-3 py-1 rounded-full">
+                                    <BookMarked className="w-3 h-3" />Nueva pagina
+                                </div>
+                                <div className="flex-1 h-px border-t-2 border-dashed border-orange/30" />
+                            </div>
+                        )}
+                        <div className="bg-white rounded-2xl shadow-soft border border-graphite/5 overflow-hidden">
+                            <button className="flex gap-3 items-center w-full p-4 text-left hover:bg-cobalt/5" aria-expanded={open}
+                              aria-label={(open ? 'Contraer' : 'Abrir') + ' bloque ' + (index + 1) + ' · ' + name}
+                              onClick={() => {
+                                if (isEditing) setEditingBlock(null)
+                                const next = new Set(opened)
+                                if (showAll === open) next.add(bloque.id)
+                                else next.delete(bloque.id)
+                                changeOpen(next)
+                              }}>
+                              <span className={'shrink-0 w-10 h-10 flex items-center justify-center rounded-xl ' + typeConf.color}><typeConf.icon size={18}/></span>
+                              <span className="flex-1 min-w-0">
+                                <span className="text-xs text-graphite/70">{index + 1} · {typeConf.label}</span>
+                                <span className="block truncate text-sm font-medium">{name}</span>
+                              </span>
+                              {open ? <ChevronUp size={18}/> : <ChevronDown size={18}/>}
+                            </button>
+                            {open && <>
+                                <div className="flex items-center flex-wrap gap-1 px-3 border-y border-graphite/10 bg-cream/60 py-1">
+                                    <button
+                                        onClick={() => updateBloque(bloque.id, { inicio_pagina: !bloque.inicio_pagina })}
+                                        className={`p-1.5 rounded-lg transition-colors ${bloque.inicio_pagina ? 'bg-orange/10 text-orange' : 'text-graphite/30 hover:text-graphite hover:bg-cream'}`}
+                                        title={bloque.inicio_pagina ? 'Quitar corte de pagina' : 'Nueva pagina aqui'}>
+                                        <BookMarked className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button aria-label="Subir bloque" title="Subir bloque" onClick={() => moveBlock(index, -1)} disabled={index === 0} className="btn-ghost p-1.5 disabled:opacity-20"><ChevronUp className="w-4 h-4" /></button>
+                                    <button aria-label="Bajar bloque" title="Bajar bloque" onClick={() => moveBlock(index, 1)} disabled={index === cursoBloques.length - 1} className="btn-ghost p-1.5 disabled:opacity-20"><ChevronDown className="w-4 h-4" /></button>
+                                    <button onClick={() => setEditingBlock(isEditing ? null : bloque.id)}
+                                        className={`btn-ghost p-1.5 text-xs px-3 ${isEditing ? 'bg-orange/10 text-orange' : ''}`}>
+                                        {isEditing ? 'Cerrar' : 'Editar'}
+                                    </button>
+                                    <button aria-label="Eliminar bloque" title="Eliminar bloque" onClick={() => { if (confirm('¿Eliminar este bloque?')) deleteBloque(bloque.id) }} className="btn-ghost p-1.5">
+                                        <Trash2 className="w-4 h-4 text-red-400" />
+                                    </button>
+                                </div>
+                            {isEditing && <div className="p-5"><BlockEditor bloque={bloque} onUpdate={(data) => updateBloque(bloque.id, { contenido: data })} /></div>}
+                            {!isEditing && <div className="p-5"><BlockPreview bloque={bloque} /></div>}
+                            </>}
+                        </div>
+                    </div>
+                )
+            })}
+
+            </div>
             {quizGenForBlock && (
                 <QuizGenerator
                     blockContent={cursoBloques.filter(b => b.tipo === 'texto').map(b => (b.contenido as any).html || '').join('\n')}
                     courseTitle={curso.titulo}
-                    onInsert={(quiz) => { addBloque({ curso_id: cursoId, orden: cursoBloques.length + 1, tipo: 'cuestionario', contenido: quiz }) }}
+                    onInsert={(quiz) => { void handleAddBlock('cuestionario', quiz) }}
                     onClose={() => setQuizGenForBlock(null)}
                 />
             )}
@@ -331,7 +393,7 @@ export function CursoEditor({ cursoId }: { cursoId: string }) {
                 <SimulatorGenerator
                     courseTitle={curso.titulo}
                     contextContent={cursoBloques.filter(b => b.tipo === 'texto').map(b => (b.contenido as any).html || '').join('\n')}
-                    onInsert={(sim) => { addBloque({ curso_id: cursoId, orden: cursoBloques.length + 1, tipo: 'simulador', contenido: sim as unknown as Record<string, unknown> }); setShowSimGen(false) }}
+                    onInsert={(sim) => { void handleAddBlock('simulador', sim as unknown as Record<string, unknown>); setShowSimGen(false) }}
                     onClose={() => setShowSimGen(false)}
                 />
             )}

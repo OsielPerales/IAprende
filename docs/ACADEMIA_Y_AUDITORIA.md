@@ -2,14 +2,16 @@
 
 El propósito de iAprende es capturar necesidades de Desarrollos Elaborados, convertirlas en conocimiento que pueda enseñarse y evaluarse, y usar los resultados para proponer proyectos de aprendizaje, desarrollo y automatización. La academia conserva la decisión de las personas responsables en cada ciclo.
 
+Consulta la [guía visual](GUIA_INTERFAZ.md) para elegir entre registrar una necesidad y reutilizar material de Biblioteca.
+
 ## Ejemplo de trabajo con administración
 
-1. En Administración → Cursos → Nueva necesidad, escribir un título público como «Registro de incidencias». En la ficha privada registrar la dificultad recurrente y qué evidencia demostraría una mejora. La primera operación guarda la ficha, el informe inicial y un borrador vacío en un lote. También se puede iniciar desde Editar en un curso existente.
+1. En Administración → Necesidades → Nueva necesidad, escribir un título público como «Registro de incidencias». En la ficha privada registrar la dificultad recurrente y qué evidencia demostraría una mejora. La primera operación guarda la ficha, el informe inicial y un borrador vacío en un lote. También se puede iniciar desde Editar en un curso existente.
 2. Abrir Diseño y seguimiento. Elegir un objetivo, nivel, tiempo disponible, meta de promedio, mínimo de alumnos calificados y destino. Los valores iniciales de 45 minutos, 80 % y cinco alumnos son propuestas editables. No acreditan significación estadística.
 3. Guardar y auditar. El director sugiere entre cuatro y doce bloques según el tiempo. Las personas principiantes reciben una explicación inicial y las avanzadas comienzan con un reto cuando hay al menos cuatro bloques. La propuesta distribuye tiempo para explicar, practicar y evaluar. Se puede cambiar antes de generar.
 4. En un borrador vacío con ficha, elegir Generar bloques en este borrador. Revisar el texto de evidencia que se compartirá con el proveedor y se guardará en el curso. El texto interno de la necesidad no se envía automáticamente. Si el borrador cambia mientras se genera, se cancela la escritura. En cursos con contenido se puede preparar otro borrador independiente. Repetir la auditoría tras editar.
 5. En Auditor pedagógico, abrir cada bloque señalado. El servidor revisa de nuevo al publicar. La ficha privada no es obligatoria para publicar un curso convencional. La publicación exige una acción explícita del titular o del administrador.
-6. Consultar la bandeja de Cursos. Abrir el informe, revisar el punto de inflexión, documentar la decisión y aceptar la estrategia, pedir ajustes o crear una propuesta. Una decisión se registra una sola vez por versión. Pedir ajustes deja constancia en administración, sin mensajes externos.
+6. Consultar la bandeja de Necesidades → Revisiones. Abrir el informe, revisar el punto de inflexión, documentar la decisión y aceptar la estrategia, pedir ajustes o crear una propuesta. Una decisión se registra una sola vez por versión. Pedir ajustes deja constancia en administración, sin mensajes externos.
 7. Las propuestas se pueden descargar en JSON desde la bandeja. Incluyen la necesidad interna, evidencia, referencia al curso e informe, destino, estrategia y decisión. Tratarlas como documentos internos. Una propuesta de automatización requiere evaluación técnica posterior y no pone en marcha procesos externos.
 
 ## Revisión con el administrador
@@ -48,7 +50,7 @@ Se toma el último cuestionario válido con puntos por orden de bloque y la últ
 
 ## Entrevista y cartera de oportunidades
 
-En Administración → Cursos, abre Nueva necesidad o edita una ficha desde Diseño y seguimiento. Marca **Medir una oportunidad de proceso** si el objetivo es reducir el tiempo de una operación. Las necesidades de aprendizaje sin medición de tiempos pueden continuar por el flujo anterior.
+En Administración → Necesidades, abre Nueva necesidad. Para editar una ficha existente, entra en el curso y abre Diseño y seguimiento. Marca **Medir una oportunidad de proceso** si el objetivo es reducir el tiempo de una operación. Las necesidades de aprendizaje sin medición de tiempos pueden continuar por el flujo anterior.
 
 1. Registra el área, la causa probable y el paso que debe comprobarse. La pregunta cambia al elegir la causa. Usa el volumen de casos de un mes representativo, el tiempo actual por caso, el objetivo y la fuente con su periodo.
 2. Revisa el destino sugerido. Una laguna de conocimiento apunta a la academia, una tarea repetitiva con reglas claras apunta al análisis de automatización, y una causa desconocida o un proceso variable requieren investigación. Aplicar la sugerencia es opcional.

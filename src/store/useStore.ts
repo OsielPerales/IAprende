@@ -42,7 +42,7 @@ interface StoreState {
     deleteCurso: (id: string) => Promise<void>
 
     // Bloques
-    addBloque: (b: Omit<Bloque, 'id' | 'created_at'>) => Promise<void>
+    addBloque: (b: Omit<Bloque, 'id' | 'created_at'>) => Promise<string>
     updateBloque: (id: string, data: Partial<Bloque>) => Promise<void>
     deleteBloque: (id: string) => Promise<void>
     reorderBloques: (cursoId: string, orderedIds: string[]) => Promise<void>
@@ -240,7 +240,8 @@ export const useStore = create<StoreState>((set, get) => ({
 
     // ── Bloques ──
     addBloque: async (b) => {
-        await addDoc(collection(db, 'bloques'), { ...b, created_at: new Date().toISOString() })
+        const ref = await addDoc(collection(db, 'bloques'), { ...b, created_at: new Date().toISOString() })
+        return ref.id
     },
     updateBloque: async (id, data) => {
         await updateDoc(doc(db, 'bloques', id), data)

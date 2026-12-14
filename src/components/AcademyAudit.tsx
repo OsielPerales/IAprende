@@ -1,3 +1,5 @@
+import { WorkspaceGuide } from './WorkspaceGuide'
+import { Plus, ChevronRight } from 'lucide-react'
 import { ProcessEditor, ProcessSummary, InterviewAssistant, Portfolio } from './ProcessInterview'
 import { routes as destinations, validProcess, type Process } from '../../functions/src/opportunity'
 import { useEffect, useState } from 'react'
@@ -51,8 +53,8 @@ export function NeedIntake() {
   const [evidence, edit] = useState('')
   const [busy, wait] = useState(false)
   const [error, fail] = useState('')
-  return <details className="bg-white rounded-2xl shadow-soft p-4 text-sm">
-    <summary className="cursor-pointer text-cobalt font-medium">Nueva necesidad · Desarrollos Elaborados</summary>
+  return <section className="bg-white rounded-2xl shadow-soft p-5 text-sm">
+    <h2 className="text-xl">Nueva necesidad</h2>
     <form className="mt-3 space-y-3" onSubmit={async event => {
       event.preventDefault()
       if (busy || !AI_FUNCTIONS_URL || (process && !validProcess(process))) return
@@ -79,11 +81,13 @@ export function NeedIntake() {
         <p>Para probar la ficha sin servidor, abre Editar en el curso de ejemplo.</p>}
       {error && <p role="alert">{error}</p>}
     </form>
-  </details>
+  </section>
 }
 
 export function AcademyInbox() {
   const { cursos } = useStore()
+  const [newNeed, toggle] = useState(false)
+  const [view, choose] = useState('Revisiones')
   const [reviews, load] = useState<(Review & { id: string })[]>([])
   const [projects, list] = useState<any[]>([])
   const [failed, fail] = useState(false)
@@ -92,22 +96,50 @@ export function AcademyInbox() {
     const b = onSnapshot(collection(db, 'academy_projects'), s => list(s.docs.map(d => ({ ...d.data(), id: d.id }))), () => fail(true))
     return () => { a(); b() }
   }, [])
-  return <details className="rounded-2xl bg-cobalt text-white p-4 text-sm">
-    <summary className="cursor-pointer font-medium">Desarrollos Elaborados · {reviews.filter(r => !r.decision).length} revisiones pendientes · {projects.length} propuestas</summary>
+  const measured = reviews.filter(r => validProcess(r.brief.proceso) && cursos.some(c => c.id === r.id))
+  return <div className="mx-auto max-w-4xl space-y-5">
+    <header className="flex flex-wrap items-center justify-between gap-4">
+      <div><h1 className="text-3xl mb-1">Necesidades</h1>
+        <p className="text-sm text-graphite/75">Registra un problema de trabajo y decide qué hacer con los resultados.</p></div>
+      <button className="inline-flex items-center gap-2 bg-cobalt text-white rounded-xl px-4 py-3 text-sm" aria-expanded={newNeed}
+        onClick={() => toggle(!newNeed)}>{newNeed ? 'Minimizar formulario' : <><Plus size={18}/>Nueva necesidad</>}</button>
+    </header>
+    <WorkspaceGuide steps={[
+      ['Registra', 'Indica el problema y la evidencia de éxito. Puedes minimizar el formulario sin perder lo escrito mientras sigas aquí.'],
+      ['Revisa', 'Abre el curso y entra en Diseño y seguimiento para analizar el informe y decidir.'],
+      ['Compara', 'La cartera ordena oportunidades por tiempo potencial. En Propuestas puedes descargar decisiones documentadas.'],
+    ]}/>
+    <div hidden={!newNeed}><NeedIntake /></div>
     {failed && <p role="alert">No se pudo leer la bandeja completa.</p>}
-    <p className="my-3">Abre Editar en un curso o borrador y registra la necesidad en Diseño y seguimiento.</p>
-    <Portfolio items={reviews} title={id => cursos.find(c => c.id === id)?.titulo} />
-    {reviews.map(r => <Link key={r.id} className="block py-2 border-t border-white/20 underline" to={'/admin/curso/' + r.id + '/editar'}>
-      {cursos.find(c => c.id === r.id)?.titulo ?? 'Curso retirado'} · {phases[r.report.phase]} · {r.decision ? choices[r.decision.action] : 'Por revisar'} {r.errorAt && '· Error de actualización'}
-    </Link>)}
-    {projects.map(p => <div key={p.id} className="mt-3 bg-white text-graphite rounded-xl p-3 break-words">
-      <strong>{p.title} · {destinations[p.brief.destino as Brief['destino']]}</strong>
+    <div className="flex flex-wrap gap-1 rounded-xl bg-cobalt/5 p-1" role="group" aria-label="Vistas de necesidades">
+      {Object.entries({ Revisiones: reviews.length, Cartera: measured.length, Propuestas: projects.length }).map(([label,count]) =>
+        <button key={label} aria-pressed={view === label} onClick={() => choose(label)}
+          className={'min-h-11 flex-1 rounded-lg px-2 text-sm ' + (view === label ? 'bg-white shadow-sm font-medium text-cobalt' : 'text-graphite/75')}>
+          {label} <span className="text-xs">{count}</span></button>)}
+    </div>
+    {view === 'Revisiones' && <div className="space-y-3">
+      {!reviews.length && <div className="bg-white p-6 rounded-xl text-sm">Aún no hay revisiones. Registra una necesidad o abre <Link className="text-cobalt underline" to="/admin/cursos">Cursos</Link> para revisar uno existente.</div>}
+      {reviews.map(r => {
+        const course = cursos.find(c => c.id === r.id)
+        return <article key={r.id} className="rounded-xl bg-white p-4 border border-graphite/10">
+          <p className="text-xs text-cobalt mb-1">{r.decision ? choices[r.decision.action] : 'Por revisar'} {r.errorAt && '· Error de actualización'}</p>
+          {course ? <Link className="flex justify-between gap-2 font-medium break-words" to={'/admin/curso/' + r.id + '/editar'}>
+            <span className="min-w-0">{course.titulo}</span><ChevronRight size={18}/></Link> : 'Curso retirado'}
+          <p className="text-sm text-graphite/70 mt-1">{phases[r.report.phase]}</p>
+        </article>
+      })}
+    </div>}
+    {view === 'Cartera' && (measured.length ? <Portfolio items={measured} title={id => cursos.find(c => c.id === id)?.titulo} />
+      : <p className="bg-white p-6 text-sm rounded-xl">Activa «Medir una oportunidad de proceso» en una necesidad para comparar tiempos aquí.</p>)}
+    {view === 'Propuestas' && !projects.length && <p className="bg-white p-6 text-sm rounded-xl">En el informe de un curso, elige «Crear propuesta de proyecto» para guardarla aquí.</p>}
+    {view === 'Propuestas' && projects.map(p => <details key={p.id} className="space-y-3 bg-white text-sm text-graphite rounded-xl p-4 break-words">
+      <summary className="cursor-pointer font-medium">{p.title} · {destinations[p.brief.destino as Brief['destino']]}</summary>
       {validProcess(p.brief.proceso) && <ProcessSummary value={p.brief.proceso} />}
       <p>{p.brief.necesidad}</p><p>{p.estrategia}</p><p>{p.decision.note}</p>
       <a className="underline text-cobalt" href={'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(p, null, 2))}
         download={'propuesta-' + p.id + '.json'}>Descargar propuesta JSON</a>
-    </div>)}
-  </details>
+    </details>)}
+  </div>
 }
 
 export function AcademyAudit({ curso, blocks, admin }: { curso: Curso; blocks: Bloque[]; admin: string }) {

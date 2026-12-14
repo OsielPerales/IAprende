@@ -1,6 +1,6 @@
 # Seguridad y datos sensibles
 
-Revisión del 13 de diciembre de 2026. Pruebas en [FASE_2.md](FASE_2.md). Esta revisión no acredita un despliegue de producción.
+Revisión del 14 de diciembre de 2026. Pruebas en [FASE_2.md](FASE_2.md). Esta revisión no acredita un despliegue de producción.
 
 ## Identidad y roles
 
@@ -9,6 +9,12 @@ Revisión del 13 de diciembre de 2026. Pruebas en [FASE_2.md](FASE_2.md). Esta r
 - El primer administrador debe provisionarse desde Firebase Console o una herramienta Admin SDK de confianza, después de verificar el UID en Auth. Los siguientes cambios de rol pueden hacerse desde Gestión de usuarios. Inicia sesión de nuevo después de cambiar un rol.
 - Las Functions HTTP verifican Firebase ID token con comprobación de revocación, rechazan cuentas anónimas y consultan el rol en el perfil protegido. Nunca aceptan el rol del navegador.
 - La aplicación conserva un modelo institucional. Los maestros todavía pueden leer las entregas y solicitudes de toda la institución y gestionar cursos y bloques compartidos. La asignación de cursos e inscripción de alumnos en grupos propios sigue a cargo del maestro. No hay aislamiento entre empresas. Los perfiles y las respuestas colaborativas de casos éticos siguen siendo legibles por cuentas registradas. Este modelo debe revisarse antes de alojar instituciones independientes.
+
+## Biblioteca de administración
+
+Las reglas de `academy_knowledge` reservan la lectura y escritura a administración. La primera versión es un borrador. Cada cambio incrementa la revisión de uno en uno. La aprobación y el regreso a borrador se hacen sin modificar el contenido en la misma operación. La cuenta que guarda o cambia el estado queda como última responsable. El cliente carece de permiso para eliminar recursos. El documento conserva la versión actual, sin historial completo.
+
+La interfaz lee el archivo en el navegador y guarda los campos de la ficha en Firestore. La búsqueda se realiza sobre la colección completa en memoria. Los fragmentos se escapan como texto al copiarlos. La transacción comprueba estado y versión, y crea el curso y su bloque juntos. El título y el texto copiados quedan sujetos a las reglas institucionales de cursos y bloques, legibles por cuentas autenticadas incluso en borradores. La confirmación es una revisión humana de la interfaz. Las reglas de cursos permiten que docentes y administradores creen sus propios borradores por otras vías. Desplegar las reglas junto con la web y probar los tres roles antes de usar datos internos.
 
 ## Endpoints HTTP
 
