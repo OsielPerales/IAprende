@@ -2,7 +2,7 @@
  * MCP AI Tools — iAprende
  * AI-powered actions exposed as MCP tools
  */
-import { objectiveSchema } from '../../ai/director.js'
+import { objectiveSchema, designSchema, validDesign } from '../../ai/director.js'
 import type { Tool } from '@modelcontextprotocol/sdk/types.js'
 import { autoGradeRespuesta } from '../../ai/autoGrade.js'
 import { detectKnowledgeGaps } from '../../ai/knowledgeGaps.js'
@@ -55,6 +55,7 @@ export const AI_TOOLS: Tool[] = [
         industry_context: { type: 'string', description: 'Industrial context (e.g., "planta manufacturera de autopartes")' },
         maestro_id: { type: 'string', description: 'Instructor user ID who will own the course' },
         objetivo: objectiveSchema,
+        diseno: designSchema,
         num_bloques: { type: 'integer', minimum: 1, maximum: 12, default: 7 },
       },
       required: ['topic', 'industry_context', 'maestro_id'],
@@ -92,7 +93,8 @@ export async function handleAiTool(
         maestro_id: string
         num_bloques?: number
       }
-      const result = await generateCourseFromTopic(topic, industry_context, maestro_id, num_bloques ?? 7, args.objetivo)
+      if (args.diseno !== undefined && !validDesign(args.diseno)) throw Error('Diseño inválido')
+      const result = await generateCourseFromTopic(topic, industry_context, maestro_id, num_bloques ?? 7, args.objetivo, args.diseno)
       return JSON.stringify(result, null, 2)
     }
 

@@ -37,7 +37,7 @@ const priorities: Record<Exclude<Focus, 'integral'>, Kind[]> = {
   decision: ['caso_etico', 'simulador', 'campo_libre', 'texto', 'infografia', 'imagen', 'tarjetas_flip', 'checklist', 'tabla_editable'],
 }
 
-export function directCourse(topic: string, count: number, objective: unknown = 'auto') {
+export function directCourse(topic: string, count: number, objective: unknown = 'auto', design?: Design) {
   if (!isObjective(objective)) throw Error('Objetivo inválido')
   const focus = objective === 'auto' ? infer(topic) : objective
   const plan = lessonPlan(count)
@@ -46,5 +46,39 @@ export function directCourse(topic: string, count: number, objective: unknown = 
     const length = Math.min(9, count - 1 - start)
     plan.splice(start, length, ...priorities[focus].slice(0, length))
   }
-  return { focus, plan, guidance: guidance[focus] }
+  if (!design) return { focus, plan, guidance: guidance[focus] }
+  if (!validDesign(design)) throw Error('Diseño inválido')
+  const { nivel, minutos, evidencia } = design
+  const start = plan[0] === 'portada' ? 1 : 0
+  const first: Kind = nivel === 'inicial' ? 'texto' : 'simulador'
+  if (nivel !== 'intermedio' && count - start >= 4) {
+    const i = plan.indexOf(first, start)
+    plan.splice(i < 0 ? plan.length - 2 : i, 1)
+    plan.splice(start, 0, first)
+  }
+  const strategy = {
+    inicial: 'Modela un ejemplo resuelto antes de pedir una práctica guiada.',
+    intermedio: 'Pide aplicar el procedimiento a una variante y explica los errores frecuentes.',
+    avanzado: 'Abre con una decisión difícil y exige justificar alternativas y excepciones.',
+  }[nivel]
+  const assessment = Math.max(2, Math.round(minutos * 0.2))
+  const practice = Math.round(minutos * (nivel === 'avanzado' ? 0.6 : 0.45))
+  const pacing = count === 1 ? 'Evaluación de ' + minutos + ' min.' :
+    `Distribución sugerida en minutos para explicación (${minutos - practice - assessment}), práctica (${practice}) y evaluación (${assessment}).`
+  return { focus, plan, guidance: [guidance[focus], strategy, pacing, 'Evidencia esperada', evidencia.trim()].join(' ') }
+
+}
+
+export const levels = { inicial: 'Inicial', intermedio: 'Intermedio', avanzado: 'Avanzado' }
+export type Design = { nivel: keyof typeof levels; minutos: number; evidencia: string }
+export const designSchema = {
+  type: 'object', required: ['nivel', 'minutos', 'evidencia'],
+  properties: { nivel: { type: 'string', enum: Object.keys(levels) }, minutos: { type: 'integer', minimum: 10, maximum: 480 },
+    evidencia: { type: 'string', minLength: 5, maxLength: 300 } },
+}
+export function validDesign(value: unknown): value is Design {
+  const d = value as Design
+  return !!d && typeof d.nivel === 'string' && Object.hasOwn(levels, d.nivel) &&
+    Number.isInteger(d.minutos) && d.minutos >= 10 && d.minutos <= 480 &&
+    typeof d.evidencia === 'string' && d.evidencia.trim().length >= 5 && d.evidencia.length <= 300
 }

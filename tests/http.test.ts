@@ -27,7 +27,7 @@ async function call(handler: any, body: unknown = {}, token?: string, method = '
   return res
 }
 const validBodies: Record<string, unknown> = {
-  generateIllustrationFn: { prompt: 'Escena' }, aiProxy: { messages: [{ role: 'user', content: 'Ejercicio' }] }, autoGradeRespuestaFn: { respuestaId: 'r' },
+  academyReviewFn: { cursoId: 'c' }, publishCourseFn: { cursoId: 'c' }, generateIllustrationFn: { prompt: 'Escena' }, aiProxy: { messages: [{ role: 'user', content: 'Ejercicio' }] }, autoGradeRespuestaFn: { respuestaId: 'r' },
   generateCourseFromTopicFn: { topic: 'Curso', industryContext: 'Taller' }, queryClassDataFn: { query: 'Promedio' },
   detectKnowledgeGapsFn: { alumnoId: 'u' }, getPersonalizedLearningPathFn: { alumnoId: 'u', cursoId: 'c', recentScore: 80, courseTitle: 'Curso', quizTitle: 'Quiz' },
   translateBlockFn: { bloqueId: 'b' }, evaluatePromptFn: { prompt: 'Evalúa' }, executePromptFn: { prompt: 'Redacta' }, mcpServer: { jsonrpc: '2.0', method: 'tools/list', id: 1 },
@@ -63,7 +63,7 @@ describe('HTTP identity boundary', () => {
     expect((await call(api.executePromptFn, { prompt: 'Hola' }, 'ok')).statusCode).toBe(403)
   })
   it('blocks pupil grading, course generation and platform MCP', async () => {
-    for (const name of ['generateIllustrationFn', 'autoGradeRespuestaFn', 'generateCourseFromTopicFn', 'queryClassDataFn', 'mcpServer']) {
+    for (const name of ['academyReviewFn', 'publishCourseFn', 'generateIllustrationFn', 'autoGradeRespuestaFn', 'generateCourseFromTopicFn', 'queryClassDataFn', 'mcpServer']) {
       expect((await call((api as any)[name], validBodies[name], 'ok')).statusCode).toBe(403)
     }
     expect(mocks.autoGrade).not.toHaveBeenCalled()
@@ -184,5 +184,13 @@ it('validates the objective before quota and passes the teacher selection to cou
   expect((await call(api.generateCourseFromTopicFn, { ...body, objetivo: 'invalid' }, 'ok')).statusCode).toBe(400)
   expect(mocks.runTransaction).not.toHaveBeenCalled()
   await call(api.generateCourseFromTopicFn, { ...body, objetivo: 'visual' }, 'ok')
-  expect(mocks.course).toHaveBeenCalledWith('Privacidad', 'Taller', 'u', 7, 'visual')
+  expect(mocks.course).toHaveBeenCalledWith('Privacidad', 'Taller', 'u', 7, 'visual', undefined)
+})
+
+it('reserves reviews for administrators and rejects invalid designs before spending quota', async () => {
+  mocks.profile.mockResolvedValue({ exists: true, data: () => ({ rol: 'maestro' }) })
+  expect((await call(api.academyReviewFn, { cursoId: 'c' }, 'ok')).statusCode).toBe(403)
+  expect((await call(api.generateCourseFromTopicFn, { topic: 'Tema', industryContext: 'Curso', diseno: {} }, 'ok')).statusCode).toBe(400)
+  expect(mocks.runTransaction).not.toHaveBeenCalled()
+  expect(mocks.course).not.toHaveBeenCalled()
 })

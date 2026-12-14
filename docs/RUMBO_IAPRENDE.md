@@ -1,5 +1,7 @@
 # iAprende · Del curso a la práctica en el trabajo
 
+**Misión de la academia.** Capturar necesidades de Desarrollos Elaborados, transformarlas en conocimiento verificable y convertir la evidencia en propuestas de capacitación, desarrollo y automatización. Consulta el [flujo de trabajo con administración](ACADEMIA_Y_AUDITORIA.md).
+
 **Destino propuesto.** Convertir iAprende en una plataforma de capacitación en español donde el instructor define una habilidad, el alumno practica desde el teléfono y la organización comprueba si puede aplicarla en su puesto. La primera meta es completar ese recorrido en una institución con un curso real.
 
 ## Cómo se verá un ciclo completo
@@ -58,7 +60,7 @@ Primero se establece la línea base. Los objetivos numéricos de mejora se fijar
 
 1. Ejecutar el recorrido de inscripción y entrega en un entorno de pruebas conectado, con dos cuentas y dos dispositivos.
 2. Revisar los cuatro borradores con Gemini real, incluyendo una imagen aceptada y otra descartada. Medir coste y latencia. Verificar el proveedor alternativo sin llamadas implícitas a Gemini.
-3. Incorporar una revisión previa a publicación con criterios por tipo de bloque y probar un borrador incompleto.
+3. Verificar en el piloto el auditor, la bandeja de decisiones y los cambios de estrategia. Separar la edición de la versión publicada y permitir restaurarla.
 4. Elegir una competencia del piloto, diseñar su ejercicio de repaso y acordar una rúbrica para la tarea diferida.
 
 Referencias del proyecto · [Fase 2](FASE_2.md) · [Permisos](SEGURIDAD.md) · [Proveedores](PROVEEDORES_IA.md)

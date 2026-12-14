@@ -193,3 +193,19 @@ test('only an admin can read a daily usage document and clients cannot change it
   await assertFails(getDocs(collection(user('admin'), 'ai_metrics')))
   await assertFails(setDoc(ref('admin'), { tutor: { requests: 0 } }))
 })
+
+test('academy decisions are server-only, reports are private and publishing requires the backend', async () => {
+  for (const path of ['academy_reviews/c', 'academy_reviews/c/history/1', 'academy_reviews/c/decisions/1', 'academy_projects/p', 'academy_publications/p']) {
+    await assertFails(getDoc(doc(user('a'), path)))
+    await assertFails(getDoc(doc(user('t'), path)))
+    await assertSucceeds(getDoc(doc(user('admin'), path)))
+    await assertFails(setDoc(doc(user('admin'), path), { estado: 'autorizado' }))
+  }
+  const course = doc(user('t'), 'cursos/c')
+  await assertFails(setDoc(course, { publicado: true }))
+  await assertSucceeds(setDoc(course, { publicado: false, maestro_id: 't' }))
+  await assertFails(updateDoc(course, { publicado: true }))
+  await assertFails(updateDoc(doc(user('admin'), 'cursos/c'), { publicado: true }))
+  await assertFails(updateDoc(doc(user('other'), 'cursos/c'), { maestro_id: 'other' }))
+  await assertSucceeds(updateDoc(course, { titulo: 'Curso' }))
+})

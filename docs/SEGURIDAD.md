@@ -16,6 +16,8 @@ Todas las operaciones HTTP usan `Authorization: Bearer <Firebase ID token>`; el 
 
 | Operación | Permiso |
 |---|---|
+| `academyReviewFn` | Solo administración. Fichas privadas, revisiones y decisiones. |
+| `publishCourseFn` | Titular docente o administrador. Validación en transacción. |
 | `aiProxy`, `translateBlockFn`, `evaluatePromptFn`, `executePromptFn` | Cuenta registrada con perfil válido |
 | `generateCourseFromTopicFn`, `generateIllustrationFn`, `queryClassDataFn` | Maestro o administrador |
 | `autoGradeRespuestaFn` | Administrador o maestro con el alumno y curso de la entrega en un mismo grupo propio |

@@ -2,6 +2,8 @@
 
 13 de diciembre de 2026 · Base de integración `revision/curso-v3-integrado` en `5531517`. El curso de ejemplo sigue como borrador.
 
+Ver también [auditoría pedagógica y diseño avanzado](ACADEMIA_Y_AUDITORIA.md).
+
 ## Cómo comprobar el flujo
 
 1. Iniciar con `npm run dev:review` y elegir Maestro. Abrir el curso IA Estratégica y la vista para impartir. En teléfono, alternar entre Índice, Docente y Lección.
@@ -20,8 +22,8 @@
 
 | Comprobación | Resultado local |
 | --- | --- |
-| npm run check | 97 pruebas y compilación de web, Functions y MCP |
-| Firestore en emulador con tests/firestore.rules.test.mjs | 18 pruebas aprobadas |
+| npm run check | 104 pruebas y compilación de web, Functions y MCP |
+| Firestore en emulador con tests/firestore.rules.test.mjs | 19 pruebas aprobadas |
 | npm run build:review y npm run test:mobile | Compilación y recorrido Chromium con tres perfiles, vista docente a 360, 390, 768 y 1440 px |
 | node scripts/validate-curso-ia-v3.mjs | 33 bloques, 14 tipos y 135 minutos |
 

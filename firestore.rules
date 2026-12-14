@@ -31,7 +31,18 @@ service cloud.firestore {
       allow delete: if false;
     }
     // Teachers manage the single institution; organization/tenant isolation is not implemented.
-    match /cursos/{id} { allow read: if isAuth(); allow write: if isMaestroOrAdmin(); }
+    match /cursos/{id} {
+      allow read: if isAuth();
+      allow create: if isMaestroOrAdmin() && request.resource.data.publicado == false;
+      allow update: if isMaestroOrAdmin() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['maestro_id'])
+        && (request.resource.data.publicado == false
+        || request.resource.data.publicado == resource.data.publicado);
+      allow delete: if isMaestroOrAdmin();
+    }
+    // Only the server records reviews, decisions, projects and publication events.
+    match /academy_reviews/{path=**} { allow read: if isAdmin(); allow write: if false; }
+    match /academy_projects/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /academy_publications/{id} { allow read: if isAdmin(); allow write: if false; }
     match /bloques/{id} { allow read: if isAuth(); allow write: if isMaestroOrAdmin(); }
     function managesGroup(groupId) {
       return isAdmin() || (isMaestroOrAdmin() && groupId is string

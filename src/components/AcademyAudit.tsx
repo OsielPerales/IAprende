@@ -1,0 +1,207 @@
+import { useEffect, useState } from 'react'
+import { collection, doc, getDocs, onSnapshot } from 'firebase/firestore'
+import { Link, useNavigate } from 'react-router-dom'
+import { db } from '../lib/firebase'
+import { AI_FUNCTIONS_URL } from '../lib/ai'
+import { authenticatedFetch } from '../lib/http'
+import { useStore } from '../store/useStore'
+import type { Curso, Bloque } from '../types'
+import { evaluate, inspect, validBrief, type Brief, type Report } from '../../functions/src/audit'
+import { isObjective, levels, objectives, validDesign } from '../../functions/src/ai/director'
+import { labels } from '../../functions/src/ai/lessonBlocks'
+import { CourseGeneratorModal } from './CourseGeneratorModal'
+
+const phases = { corregir: 'Corregir contenido', instrumentar: 'Preparar evaluación', calificar: 'Revisar entregas',
+  recopilar: 'Ampliar muestra', reforzar: 'Reforzar aprendizaje', transferir: 'Verificar en el puesto' }
+const destinations = { academia: 'Academia iAprende', desarrollo: 'Investigación y desarrollo', automatizacion: 'Automatización' }
+const modes = { semi: 'Semiautomático', auto: 'Automático diario' }
+const choices = { aceptar: 'Aceptar estrategia', replantear: 'Pedir ajustes', proyecto: 'Crear propuesta de proyecto' }
+const field = 'block w-full min-w-0 mt-1 rounded-xl border border-graphite/15 p-2.5 bg-white text-sm'
+const fmt = (n?: number | null) => n == null ? 'Sin datos' : n.toFixed(1) + ' %'
+type Decision = { action: keyof typeof choices; note: string; at: string; actor: string }
+type Review = { revision: number; at: string; checkedAt: string; brief: Brief; report: Report; decision?: Decision
+  comparable?: boolean; previousPhase?: Report['phase']; previousMean?: number; errorAt?: string; actor: string }
+
+export async function academyPost(name: string, body: object) {
+  if (!AI_FUNCTIONS_URL) throw Error('Configura la URL de Functions para guardar en el servidor.')
+  const res = await authenticatedFetch(AI_FUNCTIONS_URL + '/' + name, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  })
+  return res.json()
+}
+
+export function Findings({ title, blocks, edit }: { title: string; blocks: Bloque[]; edit: (id: string) => void }) {
+  const { findings } = inspect(title, blocks)
+  const errors = findings.filter(f => f.error).length
+  return <details className="rounded-2xl bg-white p-4 text-sm shadow-soft" id="auditoria">
+    <summary className="cursor-pointer font-medium">Auditor pedagógico · {errors} bloqueos · {findings.length - errors} sugerencias</summary>
+    <p className="mt-2">Revisión de estructura en vivo. Confirma la exactitud y pertinencia de los contenidos antes de publicar.</p>
+    {findings.map((f, i) => <div key={i} className="mt-2 border-t border-graphite/10 pt-2">
+      <strong className={f.error ? 'text-red-700' : 'text-cobalt'}>{f.error ? 'Bloqueo' : 'Sugerencia'} </strong>
+      {f.block && <button className="underline" onClick={() => edit(f.block)}>Bloque {f.number}</button>} · {f.action}
+    </div>)}
+  </details>
+}
+
+export function NeedIntake() {
+  const navigate = useNavigate()
+  const [busy, wait] = useState(false)
+  const [error, fail] = useState('')
+  return <details className="bg-white rounded-2xl shadow-soft p-4 text-sm">
+    <summary className="cursor-pointer text-cobalt font-medium">Nueva necesidad · Desarrollos Elaborados</summary>
+    <form className="mt-3 space-y-3" onSubmit={async event => {
+      event.preventDefault()
+      if (busy) return
+      const data = Object.fromEntries(new FormData(event.currentTarget))
+      wait(true); fail('')
+      try {
+        const { cursoId } = await academyPost('academyReviewFn', { action: 'intake', ...data })
+        navigate('/admin/curso/' + cursoId + '/editar')
+      } catch (e) { fail(e instanceof Error ? e.message : 'No se pudo registrar la necesidad.') }
+      finally { wait(false) }
+    }}>
+      <p>Se creará un borrador con un título visible para usuarios registrados. La ficha y el informe inicial quedan reservados a administración.</p>
+      <label className="block">Título público del borrador<input className={field} required maxLength={120} name="titulo" /></label>
+      <label className="block">Necesidad interna<textarea className={field} required minLength={8} maxLength={600} name="necesidad" /></label>
+      <label className="block">Evidencia de éxito<textarea className={field} required minLength={5} maxLength={300} name="evidencia" /></label>
+      <p>Inicio semiautomático · meta provisional 80 % · muestra de 5 · 45 minutos. Ajusta estos criterios en Diseño y seguimiento.</p>
+      {AI_FUNCTIONS_URL ? <button disabled={busy} className="btn-primary">Registrar necesidad</button> :
+        <p>Para probar la ficha sin servidor, abre Editar en el curso de ejemplo.</p>}
+      {error && <p role="alert">{error}</p>}
+    </form>
+  </details>
+}
+
+export function AcademyInbox() {
+  const { cursos } = useStore()
+  const [reviews, load] = useState<(Review & { id: string })[]>([])
+  const [projects, list] = useState<any[]>([])
+  const [failed, fail] = useState(false)
+  useEffect(() => {
+    const a = onSnapshot(collection(db, 'academy_reviews'), s => load(s.docs.map(d => ({ ...d.data() as Review, id: d.id }))), () => fail(true))
+    const b = onSnapshot(collection(db, 'academy_projects'), s => list(s.docs.map(d => ({ ...d.data(), id: d.id }))), () => fail(true))
+    return () => { a(); b() }
+  }, [])
+  return <details className="rounded-2xl bg-cobalt text-white p-4 text-sm">
+    <summary className="cursor-pointer font-medium">Desarrollos Elaborados · {reviews.filter(r => !r.decision).length} revisiones pendientes · {projects.length} propuestas</summary>
+    {failed && <p role="alert">No se pudo leer la bandeja completa.</p>}
+    <p className="my-3">Abre Editar en un curso o borrador y registra la necesidad en Diseño y seguimiento.</p>
+    {reviews.map(r => <Link key={r.id} className="block py-2 border-t border-white/20 underline" to={'/admin/curso/' + r.id + '/editar'}>
+      {cursos.find(c => c.id === r.id)?.titulo ?? 'Curso retirado'} · {phases[r.report.phase]} · {r.decision ? choices[r.decision.action] : 'Por revisar'} {r.errorAt && '· Error de actualización'}
+    </Link>)}
+    {projects.map(p => <div key={p.id} className="mt-3 bg-white text-graphite rounded-xl p-3 break-words">
+      <strong>{p.title} · {destinations[p.brief.destino as Brief['destino']]}</strong>
+      <p>{p.brief.necesidad}</p><p>{p.estrategia}</p><p>{p.decision.note}</p>
+      <a className="underline text-cobalt" href={'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(p, null, 2))}
+        download={'propuesta-' + p.id + '.json'}>Descargar propuesta JSON</a>
+    </div>)}
+  </details>
+}
+
+export function AcademyAudit({ curso, blocks, admin }: { curso: Curso; blocks: Bloque[]; admin: string }) {
+  const store = useStore()
+  const [saved, save] = useState<Review | null>(null)
+  const [base, start] = useState(0)
+  const [draft, change] = useState<Brief | null>(null)
+  const [busy, wait] = useState(false)
+  const [message, status] = useState('')
+  const [note, setNote] = useState('')
+  const [generating, generate] = useState(false)
+  const [history, show] = useState<Review[]>([])
+  const [ready, setReady] = useState(false)
+  useEffect(() => onSnapshot(doc(db, 'academy_reviews', curso.id), snap => {
+    save(snap.exists() ? snap.data() as Review : null)
+    setReady(true)
+  }, () => { setReady(false); status('No se pudo cargar la ficha. Comprueba los permisos.') }), [curso.id])
+  const brief: Brief = draft ?? saved?.brief ?? {
+    nivel: 'intermedio', minutos: 45, evidencia: '', modo: 'semi', necesidad: '', meta: 80, muestra: 5,
+    objetivo: isObjective(curso.objetivo_pedagogico) ? curso.objetivo_pedagogico : 'auto', destino: 'academia',
+    ...(validDesign(curso.diseno) ? curso.diseno : {}),
+  }
+  const stale = draft && base !== (saved?.revision ?? 0)
+  const valid = validBrief(brief)
+  useEffect(() => { setNote('') }, [saved?.revision])
+  const demo = import.meta.env.MODE === 'review'
+  const fillDraft = !!saved && !curso.publicado && blocks.length === 0
+  const preview = valid ? evaluate(curso.titulo, blocks, brief, []) : null
+  const report = saved?.report
+  const update = (key: keyof Brief, value: string | number) => { if (!draft) start(saved?.revision ?? 0); change({ ...brief, [key]: value }); status('') }
+  const select = (key: keyof Brief, label: string, options: Record<string, string>) => <label className="min-w-0">{label}
+    <select aria-label={label} className={field} value={brief[key]} onChange={e => update(key, e.target.value)}>
+      {Object.entries(options).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+    </select></label>
+  const number = (key: keyof Brief, label: string, min: number, max: number) => <label>{label}
+    <input className={field} type="number" min={min} max={max} value={brief[key] || ''} onChange={e => update(key, Number(e.target.value))} /></label>
+  async function run(action: string) {
+    wait(true); status('')
+    try {
+      if (demo && preview) {
+        const entries = store.respuestas.filter(e => e.bloque_id === preview.examId)
+        const at = new Date().toISOString()
+        save({ at, checkedAt: at, actor: admin, revision: (saved?.revision ?? 0) + 1, brief, report: evaluate(curso.titulo, blocks, brief, entries) })
+        status('Simulación local. Sin programación ni escritura en el servidor.')
+      } else {
+        await academyPost('academyReviewFn', { action, cursoId: curso.id, revision: draft ? base : saved?.revision ?? 0, brief, nota: note })
+        status(action === 'audit' ? 'Informe registrado.' : 'Decisión registrada.')
+      }
+      change(null); setNote(''); show([])
+    } catch (e) { status(e instanceof Error ? e.message : 'No se pudo registrar la revisión.') }
+    finally { wait(false) }
+  }
+  async function loadHistory() {
+    try {
+      const [runs, decisions] = await Promise.all(['history','decisions'].map(name => getDocs(collection(db, 'academy_reviews', curso.id, name))))
+      const notes = new Map(decisions.docs.map(d => [d.id, d.data() as Decision]))
+      show(runs.docs.map(d => ({ ...d.data() as Review, decision: notes.get(d.id) })).sort((a,b) => b.revision - a.revision))
+    } catch { status('No se pudo consultar el historial.') }
+  }
+  return <details className="rounded-2xl bg-white p-5 shadow-soft text-sm break-words">
+    <summary className="cursor-pointer text-cobalt font-medium">Diseño y seguimiento · {report ? phases[report.phase] : 'Registrar necesidad'}</summary>
+    <p className="my-3">Ficha privada de administración. Usa datos de proceso sin nombres ni información confidencial.</p>
+    <fieldset disabled={busy} className="space-y-3 min-w-0">
+      <label className="block">Necesidad de Desarrollos Elaborados
+        <textarea className={field} maxLength={600} value={brief.necesidad} onChange={e => update('necesidad', e.target.value)} placeholder="¿Qué dificultad se repite y en qué proceso?" /></label>
+      <label className="block">Evidencia observable
+        <textarea className={field} maxLength={300} value={brief.evidencia} onChange={e => update('evidencia', e.target.value)} placeholder="¿Qué deberá demostrar la persona en su puesto?" /></label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {select('objetivo','Objetivo', objectives)}{select('nivel','Experiencia',levels)}
+        {number('minutos','Minutos disponibles',10,480)}{number('meta','Meta de promedio (%)',1,100)}
+        {number('muestra','Mínimo de alumnos calificados',1,1000)}{select('destino','Destino de la propuesta',destinations)}
+        {select('modo','Modo de revisión',modes)}
+        <p className="self-end">{brief.modo === 'auto' ? 'Al guardar, revisión diaria a las 06:00 de Matamoros. Se registra una nueva versión si cambia el resultado.' : 'Cada informe se calcula y registra cuando lo solicitas.'} Las decisiones siguen a tu cargo.</p>
+      </div>
+      {preview ? <div className="bg-cream p-3 rounded-xl space-y-2">
+        <strong>Secuencia sugerida</strong><p>{preview.design.plan.map(k => labels[k]).join(' → ')}</p>
+        <p>{preview.design.guidance}</p>
+        {!!preview.missing.length && <p>Considera añadir {preview.missing.map(k => labels[k]).join(', ')}.</p>}
+        {AI_FUNCTIONS_URL && <button className="btn-secondary" disabled={!!draft || !saved} onClick={() => generate(true)}>{fillDraft ? 'Generar bloques en este borrador' : 'Preparar otro borrador con IA'}</button>}
+      </div> : <p>Completa la necesidad (8 caracteres), la evidencia (5 caracteres), duración de 10 a 480 minutos, meta de 1 a 100 y muestra de 1 a 1000.</p>}
+      {stale && <p role="alert">La ficha cambió mientras editabas. Conserva tus notas y deshaz los cambios para ver la nueva versión.</p>}
+      <button disabled={!valid || !ready || !!stale} className="btn-primary" onClick={() => run('audit')}>{demo ? 'Simular auditoría' : 'Guardar y auditar'}</button>
+      {draft && <button className="btn-ghost" onClick={() => change(null)}>Deshacer cambios</button>}
+    </fieldset>
+    {message && <p role="status" className="mt-3 text-cobalt">{message}</p>}
+    {saved && report && <section className="mt-5 space-y-2 border-t pt-4">
+      <h3 className="font-serif text-xl">Informe {saved.revision} · {phases[report.phase]}</h3>
+      <p>{modes[saved.brief.modo]} · Última comprobación {new Date(saved.checkedAt).toLocaleString('es-MX')}</p>
+      {saved.errorAt && <p role="alert">La última revisión automática falló. Repite la auditoría.</p>}
+      <p>Evaluación puntuable final · {report.graded} calificados · {report.pending} pendientes · mínimo {saved.brief.muestra}</p>
+      <p>Promedio {fmt(report.mean)} · meta {saved.brief.meta} %</p>
+      {saved.previousPhase && <p>Informe anterior · {phases[saved.previousPhase]} · {fmt(saved.previousMean)}</p>}
+      {saved.previousPhase && !saved.comparable && <p>Cambió el contenido o el criterio de medición. Revisa las diferencias antes de comparar.</p>}
+      {saved.comparable && saved.previousPhase && saved.previousPhase !== report.phase && <p className="text-cobalt font-medium">Punto de inflexión · {phases[saved.previousPhase]} → {phases[report.phase]}</p>}
+      <p className="font-medium">{report.strategy}</p><p>{report.next}</p>
+      <details><summary>Hallazgos registrados ({report.total})</summary>{report.findings.map((f,i) => <p key={i}>{f.number || 'Curso'} · {f.action}</p>)}</details>
+      {saved.decision ? <p>{choices[saved.decision.action]} · {saved.decision.note}</p> : !demo && <fieldset disabled={busy || !!draft} className="space-y-2">
+        <label>Decisión y siguiente paso<textarea className={field} value={note} maxLength={600} onChange={e => setNote(e.target.value)} /></label>
+        <div className="flex gap-2 flex-wrap">{Object.entries(choices).map(([k,v]) => <button disabled={!note.trim()} key={k} className="btn-secondary" onClick={() => run(k)}>{v}</button>)}</div>
+      </fieldset>}
+      {!demo && <button className="underline text-cobalt" onClick={loadHistory}>Ver historial</button>}
+      {history.map(h => <details key={h.revision}><summary>#{h.revision} · {phases[h.report.phase]} · {fmt(h.report.mean)}</summary>
+        <p>{h.at} · {h.actor} · {h.brief.necesidad} · {h.brief.evidencia} · meta {h.brief.meta} %</p>
+        <p>{h.report.strategy} · {h.decision ? choices[h.decision.action] + ' · ' + h.decision.note : 'Sin decisión'}</p>
+      </details>)}
+    </section>}
+    {generating && preview && <CourseGeneratorModal maestroId={admin} initial={{ borradorId: fillDraft ? curso.id : undefined, topic: curso.titulo, brief, count: preview.design.plan.length }} onClose={() => generate(false)} onFilled={() => status('Bloques guardados. Revisa el contenido y repite la auditoría.')} />}
+  </details>
+}

@@ -32,6 +32,8 @@ export interface Curso {
     descripcion: string
     maestro_id: string
     publicado: boolean
+    objetivo_pedagogico?: string
+    diseno?: import('../../functions/src/ai/director').Design
     portada_url?: string
     created_at: string
 }

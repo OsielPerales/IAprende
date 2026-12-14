@@ -1,4 +1,4 @@
-import { isObjective } from './ai/director.js'
+import { isObjective, validDesign } from './ai/director.js'
 import { generateIllustration } from './ai/image.js'
 import { provider, providerSecret } from './ai/provider.js'
 /** Authenticated HTTP APIs; scheduled jobs use their managed service identity. */
@@ -6,7 +6,8 @@ import { onRequest } from 'firebase-functions/v2/https'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
 import { handleAiProxy } from './proxy/aiProxy.js'
 import { autoGradeRespuesta } from './ai/autoGrade.js'
-import { generateCourseFromTopic } from './ai/courseGenerator.js'
+import { automaticAudits, handleReview, publishCourse, prepareDraft } from './auditService.js'
+import { composeCourse, generateCourseFromTopic } from './ai/courseGenerator.js'
 import { queryClassData } from './ai/analyticsQuery.js'
 import { detectKnowledgeGaps } from './ai/knowledgeGaps.js'
 import { getPersonalizedLearningPath } from './ai/learningPath.js'
@@ -41,8 +42,16 @@ export const generateCourseFromTopicFn = onRequest({ ...options, timeoutSeconds:
   const count = number(body, 'numBloques', 1, 12, 7)
   if (!Number.isInteger(count)) throw new HttpError(400, 'numBloques debe ser entero.')
   if (body.objetivo !== undefined && !isObjective(body.objetivo)) throw new HttpError(400, 'Objetivo inválido.')
+  if (body.diseno !== undefined && !validDesign(body.diseno)) throw new HttpError(400, 'Diseño inválido.')
+  if (body.borradorId !== undefined) {
+    requireAdmin(who)
+    if (!body.diseno) throw new HttpError(400, 'Se requiere el diseño del curso.')
+    const save = await prepareDraft(documentId(body, 'borradorId'), who)
+    await spend()
+    return save(await composeCourse(topic, context, count, body.objetivo, body.diseno), body.diseno)
+  }
   await spend()
-  return generateCourseFromTopic(topic, context, maestro, count, body.objetivo)
+  return generateCourseFromTopic(topic, context, maestro, count, body.objetivo, body.diseno)
 }))
 export const queryClassDataFn = onRequest(options, protectedPost(async (body, who, spend) => {
   const maestro = instructorId(who, body.maestroId), query = text(body, 'query', 2000)
@@ -84,3 +93,11 @@ export const dailyDigestFn = onSchedule({
   secrets: [providerSecret()], maxInstances: 1,
 }, async () => { await runDailyDigest() })
 export const mcpServer = onRequest({ ...options, timeoutSeconds: 540, memory: '512MiB' }, handleMcpHttp)
+
+const reviewOptions = { timeoutSeconds: 120, maxInstances: 4, memory: '512MiB' as const }
+export const academyReviewFn = onRequest(reviewOptions, protectedPost(async (body, who) => handleReview(body, who)))
+export const publishCourseFn = onRequest(reviewOptions, protectedPost(async (body, who) =>
+  publishCourse(documentId(body, 'cursoId'), who)))
+export const dailyAcademyReviewFn = onSchedule({
+  schedule: '0 6 * * *', timeZone: 'America/Matamoros', timeoutSeconds: 540, maxInstances: 1, memory: '512MiB',
+}, automaticAudits)

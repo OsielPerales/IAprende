@@ -1,4 +1,6 @@
-import { directCourse, objectives } from '../../functions/src/ai/director'
+import type { Brief } from '../../functions/src/audit'
+import { useAuth } from '../context/AuthContext'
+import { directCourse, objectives, levels, validDesign, type Design } from '../../functions/src/ai/director'
 import { labels, materialize } from '../../functions/src/ai/lessonBlocks'
 import { authenticatedFetch } from '../lib/http'
 /**
@@ -23,18 +25,23 @@ const example = materialize('simulador', {
 })
 
 interface Props {
+  onFilled?: () => void
+  initial?: { borradorId?: string; topic: string; brief: Brief; count: number }
   maestroId: string
   onClose: () => void
 }
 
-export function CourseGeneratorModal({ maestroId, onClose }: Props) {
+export function CourseGeneratorModal({ maestroId, onClose, onFilled, initial }: Props) {
   const navigate = useNavigate()
-  const [topic, setTopic] = useState('')
+  const { user } = useAuth()
+  const [topic, setTopic] = useState(initial?.topic ?? '')
+  const [advanced, enable] = useState(!!initial)
+  const [design, setDesign] = useState<Design>({ nivel: initial?.brief.nivel ?? 'intermedio', minutos: initial?.brief.minutos ?? 45, evidencia: initial?.brief.evidencia ?? '' })
   const [context, setContext] = useState('')
-  const [numBloques, setNumBloques] = useState(7)
+  const [numBloques, setNumBloques] = useState(initial?.count ?? 7)
   const [loading, setLoading] = useState(false)
-  const [objetivo, setObjetivo] = useState('auto')
-  const { focus, guidance, plan } = directCourse(topic, numBloques, objetivo)
+  const [objetivo, setObjetivo] = useState<string>(initial?.brief.objetivo ?? 'auto')
+  const { focus, guidance, plan } = directCourse(topic, numBloques, objetivo, advanced && validDesign(design) ? design : undefined)
   const preview = <section className="space-y-2 rounded-xl bg-cream p-3">
     <label className="block text-sm font-medium">Objetivo del curso
       <select value={objetivo} disabled={loading} onChange={e => setObjetivo(e.target.value)}
@@ -42,6 +49,19 @@ export function CourseGeneratorModal({ maestroId, onClose }: Props) {
         {Object.entries(objectives).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select>
     </label>
+    <label className="block"><input type="checkbox" disabled={!!initial?.borradorId} checked={advanced} onChange={e => enable(e.target.checked)} /> Diseño avanzado</label>
+    {advanced && <div className="space-y-2 text-sm">
+      <label className="block">Nivel de entrada
+        <select className="w-full bg-white p-2" value={design.nivel} onChange={e => setDesign({ ...design, nivel: e.target.value as Design['nivel'] })}>
+          {Object.entries(levels).map(([k,v]) => <option value={k} key={k}>{v}</option>)}
+        </select></label>
+      <label className="block">Duración en minutos (10 a 480)
+        <input className="w-full bg-white p-2" type="number" value={design.minutos || ''} onChange={e => setDesign({ ...design, minutos: Number(e.target.value) })} /></label>
+      <label className="block">Evidencia para el curso
+        <textarea className="w-full bg-white p-2" value={design.evidencia} maxLength={300} onChange={e => setDesign({ ...design, evidencia: e.target.value })} /></label>
+      <p>Al generar, la evidencia se enviará al proveedor y se guardará con el curso. Omite datos privados.</p>
+      {!validDesign(design) && <p>Revisa la duración y escribe al menos 5 caracteres de evidencia.</p>}
+    </div>}
     <p aria-live="polite" className="text-sm"><strong>{objectives[focus]}.</strong> {guidance}</p>
     <ol className="flex flex-wrap gap-1" aria-label="Secuencia del borrador">
       {plan.map((kind, i) => <li key={i} className="rounded-lg bg-cobalt/10 text-cobalt text-xs px-2 py-1">{i + 1}. {labels[kind]}</li>)}
@@ -61,7 +81,7 @@ export function CourseGeneratorModal({ maestroId, onClose }: Props) {
           topic: topic.trim(),
           industryContext: context.trim() || 'capacitación industrial general',
           maestroId,
-          numBloques, objetivo,
+          numBloques, objetivo, borradorId: initial?.borradorId, diseno: advanced ? design : undefined,
         }),
       })
       if (!res.ok) {
@@ -70,7 +90,8 @@ export function CourseGeneratorModal({ maestroId, onClose }: Props) {
       }
       const { cursoId } = await res.json()
       onClose()
-      navigate(`/maestro/curso/${cursoId}/editar`)
+      if (initial?.borradorId) { onFilled?.(); return }
+      navigate(`/${user?.rol === 'admin' ? 'admin' : 'maestro'}/curso/${cursoId}/editar`)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Error al generar el curso')
     } finally {
@@ -170,7 +191,7 @@ export function CourseGeneratorModal({ maestroId, onClose }: Props) {
           </button>
           <button
             onClick={handleGenerate}
-            disabled={loading || !topic.trim()}
+            disabled={loading || !topic.trim() || (advanced && !validDesign(design))}
             className="flex-1 py-2.5 rounded-xl bg-cobalt text-white text-sm font-medium flex items-center justify-center gap-2 hover:bg-cobalt/90 transition-colors disabled:opacity-50"
           >
             {loading ? (

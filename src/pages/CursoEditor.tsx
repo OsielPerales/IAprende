@@ -1,3 +1,5 @@
+import { NeedIntake, AcademyInbox, AcademyAudit, Findings, academyPost } from '../components/AcademyAudit'
+import { inspect } from '../../functions/src/audit'
 import { IllustrationStudio } from '../components/IllustrationStudio'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -29,6 +31,25 @@ import { BloqueResumenPersonal } from '../components/bloques/BloqueResumenPerson
 export function CursosMaestro() {
     const { user } = useAuth()
     const { cursos, bloques, addCurso, deleteCurso, updateCurso } = useStore()
+    const [publication, setPublication] = useState('')
+    const [saving, setSaving] = useState(false)
+    async function toggle(id: string, published: boolean) {
+        setPublication('')
+        setSaving(true)
+        try {
+            if (published) return await updateCurso(id, { publicado: false })
+            const course = cursos.find(c => c.id === id)!
+            const audit = inspect(course.titulo, bloques.filter(b => b.curso_id === id))
+            if (audit.blocked) {
+                setPublication(course.titulo + ' · ' + audit.findings.find(f => f.error)?.action + ' Abre Editar para revisar el informe.')
+                return
+            }
+            if (!confirm('¿Publicar ' + course.titulo + '? Sugerencias del auditor: ' + audit.findings.length)) return
+            if (import.meta.env.MODE === 'review') await updateCurso(id, { publicado: true })
+            else await academyPost('publishCourseFn', { cursoId: id })
+        } catch (e) { setPublication(e instanceof Error ? e.message : 'No se pudo actualizar el curso.') }
+        finally { setSaving(false) }
+    }
     const [showNew, setShowNew] = useState(false)
     const [showAIGenerator, setShowAIGenerator] = useState(false)
     const [newTitle, setNewTitle] = useState('')
@@ -70,6 +91,8 @@ export function CursosMaestro() {
                     </button>
                 </div>
             </div>
+            {user?.rol === 'admin' && <><NeedIntake /><AcademyInbox /></>}
+            {publication && <p role="alert" className="text-red-700">{publication}</p>}
             {/* SP2: AI Course Generator Modal */}
             {showAIGenerator && user && (
                 <CourseGeneratorModal
@@ -112,7 +135,7 @@ export function CursosMaestro() {
                                     <p className="text-xs text-graphite/30 font-mono mt-1">{bloqueCount} bloque{bloqueCount !== 1 ? 's' : ''}</p>
                                 </div>
                                 <div className="flex items-center gap-2 ml-4">
-                                    <button aria-label={curso.publicado ? 'Retirar curso' : 'Publicar curso'} onClick={() => !curso.publicado && !bloqueCount ? alert('Agrega un bloque antes de publicar.') : updateCurso(curso.id, { publicado: !curso.publicado })} className="btn-ghost p-2">
+                                    <button aria-label={curso.publicado ? 'Retirar curso' : 'Publicar curso'} disabled={saving} onClick={() => toggle(curso.id, curso.publicado)} className="btn-ghost p-2">
                                         {curso.publicado ? <EyeOff className="w-4 h-4 text-graphite/40" /> : <Eye className="w-4 h-4 text-green-500" />}
                                     </button>
                                     <button onClick={() => { if (confirm('Eliminar este curso?')) deleteCurso(curso.id) }} className="btn-ghost p-2">
@@ -179,6 +202,7 @@ function defaultContent(tipo: BloqueType): Record<string, unknown> {
 }
 
 export function CursoEditor({ cursoId }: { cursoId: string }) {
+    const { user } = useAuth()
     const { cursos, bloques, addBloque, updateBloque, deleteBloque, updateCurso } = useStore()
     const curso = cursos.find((c) => c.id === cursoId)
     const cursoBloques = bloques.filter((b) => b.curso_id === cursoId).sort((a, b) => a.orden - b.orden)
@@ -219,11 +243,16 @@ export function CursoEditor({ cursoId }: { cursoId: string }) {
                 <div className="text-xs text-graphite/30 font-mono mt-3">{cursoBloques.length} bloques</div>
             </div>
 
+            <Findings title={curso.titulo} blocks={cursoBloques} edit={id => {
+                setEditingBlock(id)
+                requestAnimationFrame(() => document.getElementById('edit-' + id)?.scrollIntoView({ block: 'start' }))
+            }} />
+            {user?.rol === 'admin' && <AcademyAudit key={curso.id} curso={curso} blocks={cursoBloques} admin={user.id} />}
             {cursoBloques.map((bloque, index) => {
                 const typeConf = blockTypes.find((bt) => bt.type === bloque.tipo) || { type: bloque.tipo, icon: FileText, label: bloque.tipo, color: 'text-graphite bg-graphite/10' }
                 const isEditing = editingBlock === bloque.id
                 return (
-                    <div key={bloque.id}>
+                    <div id={'edit-' + bloque.id} key={bloque.id}>
                         {bloque.inicio_pagina && index > 0 && (
                             <div className="flex items-center gap-3 my-2 px-2">
                                 <div className="flex-1 h-px border-t-2 border-dashed border-orange/30" />
