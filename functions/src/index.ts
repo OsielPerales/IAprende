@@ -1,3 +1,4 @@
+import { interview } from './ai/interview.js'
 import { isObjective, validDesign } from './ai/director.js'
 import { generateIllustration } from './ai/image.js'
 import { provider, providerSecret } from './ai/provider.js'
@@ -27,6 +28,13 @@ export const autoGradeRespuestaFn = onRequest(options, protectedPost(async (body
   await requireGradingAccess(who, id)
   await spend()
   return autoGradeRespuesta(id, rubric)
+}))
+export const academyInterviewFn = onRequest(options, protectedPost(async (body, who, spend) => {
+  requireAdmin(who)
+  const summary = text(body, 'resumen', 900).trim()
+  if (summary.length < 12) throw new HttpError(400, 'Describe el proceso con al menos 12 caracteres.')
+  await spend()
+  return interview(summary)
 }))
 export const generateIllustrationFn = onRequest(options, protectedPost(async (body, who, spend) => {
   requireStaff(who)

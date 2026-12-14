@@ -1,7 +1,9 @@
+import { validProcess, opportunity, type Process } from './opportunity.js'
 import { grade } from './grade.js'
 import { directCourse, isObjective, validDesign, type Design, type Objective } from './ai/director.js'
 
 export type Brief = Design & {
+  proceso?: Process
   modo: 'semi' | 'auto'
   necesidad: string
   objetivo: Objective
@@ -11,7 +13,7 @@ export type Brief = Design & {
 }
 export function validBrief(value: unknown): value is Brief {
   const b = value as Brief
-  return validDesign(b) && (b.modo === 'semi' || b.modo === 'auto') && isObjective(b.objetivo)
+  return validDesign(b) && (b.proceso === undefined || validProcess(b.proceso)) && (b.modo === 'semi' || b.modo === 'auto') && isObjective(b.objetivo)
     && typeof b.necesidad === 'string' && b.necesidad.trim().length >= 8 && b.necesidad.length <= 600
     && Number.isInteger(b.meta) && b.meta >= 1 && b.meta <= 100
     && Number.isInteger(b.muestra) && b.muestra >= 1 && b.muestra <= 1000
@@ -120,7 +122,7 @@ export function evaluate(title: string, blocks: Block[], brief: Brief, entries: 
     automatizacion: 'Mapear entradas, reglas, excepciones y revisión humana antes de automatizar.',
   }[brief.destino]
   const missing = design.plan.filter(t => !blocks.some(b => b.tipo === t))
-  return { phase: phase as typeof phase, strategy, next, missing, design, examId: exam?.id ?? null,
+  return { ...(brief.proceso && { oportunidad: opportunity(brief.proceso) }), phase: phase as typeof phase, strategy, next, missing, design, examId: exam?.id ?? null,
     mean, pending, graded: scores.length, blocked, findings: findings.slice(0, 100), total: findings.length }
 }
 export type Report = ReturnType<typeof evaluate>

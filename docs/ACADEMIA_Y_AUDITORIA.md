@@ -45,3 +45,26 @@ Se toma el último cuestionario válido con puntos por orden de bloque y la últ
 - La tarea dailyAcademyReviewFn ejecuta fichas automáticas en serie. Medir lecturas, duración y errores en el piloto antes de ampliar el volumen. Un fallo queda marcado en la bandeja. No hay notificaciones externas.
 - Ejecutar npm run check y npm run test:rules. Con las funciones compiladas y un emulador local limpio, ejecutar FIRESTORE_EMULATOR_HOST=127.0.0.1:8790 node --test tests/academy.emulator.mjs ajustando el puerto. El caso usa el proyecto demo-iaprende y verifica captura, protección del borrador, publicación, resultados, revisiones programadas y decisiones.
 - El modo de revisión web permite ensayar la ficha y simular el informe localmente. No activa tareas programadas ni guarda decisiones reales.
+
+## Entrevista y cartera de oportunidades
+
+En Administración → Cursos, abre Nueva necesidad o edita una ficha desde Diseño y seguimiento. Marca **Medir una oportunidad de proceso** si el objetivo es reducir el tiempo de una operación. Las necesidades de aprendizaje sin medición de tiempos pueden continuar por el flujo anterior.
+
+1. Registra el área, la causa probable y el paso que debe comprobarse. La pregunta cambia al elegir la causa. Usa el volumen de casos de un mes representativo, el tiempo actual por caso, el objetivo y la fuente con su periodo.
+2. Revisa el destino sugerido. Una laguna de conocimiento apunta a la academia, una tarea repetitiva con reglas claras apunta al análisis de automatización, y una causa desconocida o un proceso variable requieren investigación. Aplicar la sugerencia es opcional.
+3. Para ampliar la entrevista, escribe un resumen independiente sin nombres, secretos ni referencias a clientes. **Enviar resumen y sugerir preguntas** consume una consulta al proveedor activo. El servidor comprueba identidad, rol y longitud antes de consumir cuota. Envía únicamente el resumen aportado para la consulta. La aplicación no conserva ese texto en la ficha. Registra las conclusiones útiles en los campos internos y revisa la evidencia antes de incorporarla. Al generar el curso, la evidencia educativa puede enviarse al proveedor y quedar visible en el curso.
+4. Guarda la ficha. En la bandeja de Desarrollos Elaborados, filtra la cartera por destino. El orden indica horas potenciales de reducción de tiempo de mayor a menor. Antes de iniciar un proyecto, revisa también la fiabilidad de la fuente, los costes y las excepciones. No sumes casos solapados.
+5. Tras un piloto, registra en el editor los casos observados, el tiempo promedio, el estado de calidad y la evidencia con su periodo. Guarda y audita para crear una versión. La comprobación diaria reutiliza los datos registrados. No consulta sensores ni sistemas externos.
+6. La propuesta JSON incluye la ficha privada y el análisis de la revisión aprobada. Trátala como documentación interna. La aceptación de una ruta no autoriza el inicio de una automatización.
+
+### Ejemplo reproducible con datos sintéticos
+
+| Indicador | Cálculo | Interpretación |
+| --- | --- | --- |
+| Objetivo mensual | 120 casos × (15 − 5) minutos ÷ 60 = 20 horas | Proyección si se mantiene el volumen y se cumple el objetivo |
+| Diferencia del piloto | 12 casos × (15 − 5) minutos ÷ 60 = 2 horas | Comparación de la muestra con el tiempo base informado |
+| Piloto más lento | 12 casos × (15 − 20) minutos ÷ 60 = −1 hora | El conjunto de casos consumió una hora adicional frente a la referencia |
+
+Una falla de calidad tiene prioridad sobre la reducción de tiempo. Si la calidad sigue pendiente, la recomendación pide verificarla. Si se cumple, el cálculo compara el promedio del piloto con el objetivo. Alcanzarlo da pie a repetir la medición en otro periodo. Las horas son estimaciones basadas en datos declarados. No implican rentabilidad, efecto causal ni reducción de costes comprobada.
+
+El indicador académico y el operativo se revisan por separado. Un buen promedio de los alumnos puede coexistir con un piloto de baja calidad. En ese caso, contrasta la práctica enseñada con las excepciones reales antes de proponer una ampliación.

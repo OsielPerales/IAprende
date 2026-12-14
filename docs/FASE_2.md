@@ -22,7 +22,7 @@ Ver también [auditoría pedagógica y diseño avanzado](ACADEMIA_Y_AUDITORIA.md
 
 | Comprobación | Resultado local |
 | --- | --- |
-| npm run check | 104 pruebas y compilación de web, Functions y MCP |
+| npm run check | 113 pruebas y compilación de web, Functions y MCP |
 | Firestore en emulador con tests/firestore.rules.test.mjs | 19 pruebas aprobadas |
 | npm run build:review y npm run test:mobile | Compilación y recorrido Chromium con tres perfiles, vista docente a 360, 390, 768 y 1440 px |
 | node scripts/validate-curso-ia-v3.mjs | 33 bloques, 14 tipos y 135 minutos |

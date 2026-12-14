@@ -6,16 +6,21 @@ delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON
 const { db } = await import('../functions/lib/firebaseAdmin.js')
 const { handleReview, automaticAudits, publishCourse, prepareDraft } = await import('../functions/lib/auditService.js')
 const who = { uid: 'admin', role: 'admin' }
-const brief = { necesidad: 'Mejorar tiempos', evidencia: 'Registro de pasos', modo: 'semi', nivel: 'inicial',
+const proceso = { area: 'Área interna', paso: 'Registro doble', causa: 'repeticion', casosMes: 120, minutosActuales: 15, minutosMeta: 5, fuente: 'Bitácora de marzo' }
+const brief = { proceso, necesidad: 'Mejorar tiempos', evidencia: 'Registro de pasos', modo: 'semi', nivel: 'inicial',
   objetivo: 'procedimiento', minutos: 40, meta: 85, muestra: 1, destino: 'automatizacion' }
 test('real transactions, approval history, automatic refresh and scoped results', async () => {
-  const intake = await handleReview({ action: 'intake', titulo: 'Taller', necesidad: brief.necesidad, evidencia: brief.evidencia }, who)
+  const intake = await handleReview({ action: 'intake', proceso, destino: 'desarrollo', titulo: 'Taller', necesidad: brief.necesidad, evidencia: brief.evidencia }, who)
   const draft = (await db.doc('cursos/' + intake.cursoId).get()).data()
   assert.equal(draft.publicado, false)
+  assert(!JSON.stringify(draft).includes(proceso.area))
   assert(!JSON.stringify(draft).includes(brief.necesidad))
   const initial = (await db.doc('academy_reviews/' + intake.cursoId).get()).data()
   assert.equal(initial.brief.necesidad, brief.necesidad)
   assert.equal(initial.report.phase, 'corregir')
+  assert.equal(initial.brief.destino, 'desarrollo')
+  assert.equal(initial.report.oportunidad.monthlyHours, 20)
+  await assert.rejects(handleReview({ action: 'audit', cursoId: intake.cursoId, revision: 1, brief: { ...brief, proceso: { ...proceso, minutosMeta: 20 } } }, who), { status: 400 })
   const fill = await prepareDraft(intake.cursoId, who)
   const content = { generated: { descripcion: 'Caso', bloques: [{ tipo: 'texto', contenido: { html: '<p>Caso</p>' } }] }, focus: 'integral' }
   await fill(content, brief)
@@ -58,11 +63,15 @@ test('real transactions, approval history, automatic refresh and scoped results'
   await automaticAudits()
   const record = await read()
   assert.equal(record.revision, 3)
+  assert.deepEqual(record.brief.proceso, proceso)
   assert.equal(record.previousMean, 72)
   assert.equal(record.report.phase, 'transferir')
   const decision = { action: 'proyecto', cursoId: id, revision: 3, nota: 'Prototipo de registro' }
   const { projectId } = await handleReview(decision, who)
-  assert.equal((await db.doc('academy_projects/' + projectId).get()).get('estado'), 'propuesta')
+  const project = (await db.doc('academy_projects/' + projectId).get()).data()
+  assert.equal(project.estado, 'propuesta')
+  assert.equal(project.oportunidad.monthlyHours, 20)
+  assert.deepEqual(project.brief.proceso, proceso)
   await assert.rejects(handleReview(decision, who), { status: 409 })
   assert.equal((await ref.collection('history').get()).size, 3)
   assert.equal((await ref.collection('decisions').get()).size, 1)

@@ -1,3 +1,4 @@
+import { cleanProcess, validProcess } from './opportunity.js'
 import type { composeCourse } from './ai/courseGenerator.js'
 import type { Design } from './ai/director.js'
 import { createHash } from 'node:crypto'
@@ -87,8 +88,11 @@ export async function handleReview(body: Record<string, unknown>, who: Identity)
     const title = text(body, 'titulo', 120).trim()
     const necesidad = text(body, 'necesidad', 600).trim()
     const evidencia = text(body, 'evidencia', 300).trim()
+    if (body.proceso !== undefined && !validProcess(body.proceso)) throw new HttpError(400, 'Datos de proceso inválidos.')
     const brief: Brief = { necesidad, evidencia, modo: 'semi', objetivo: 'auto', nivel: 'intermedio',
+      ...(body.proceso && { proceso: cleanProcess(body.proceso) }),
       minutos: 45, meta: 80, muestra: 5, destino: 'academia' }
+    if (body.destino !== undefined) brief.destino = body.destino as Brief['destino']
     if (!validBrief(brief)) throw new HttpError(400, 'Completa la necesidad y la evidencia.')
     const course = db.collection('cursos').doc()
     const ref = db.collection(collection).doc(course.id)
@@ -112,6 +116,7 @@ export async function handleReview(body: Record<string, unknown>, who: Identity)
     const { nivel, minutos, evidencia, modo, necesidad, objetivo, meta, muestra, destino } = body.brief
     return runAudit(id, { actor: who.uid, revision, brief: {
       nivel, minutos, evidencia: evidencia.trim(), modo, necesidad: necesidad.trim(), objetivo, meta, muestra, destino,
+      ...(body.brief.proceso && { proceso: cleanProcess(body.brief.proceso) }),
     } })
   }
   if (typeof body.action !== 'string' || !['aceptar', 'replantear', 'proyecto'].includes(body.action))
@@ -129,6 +134,7 @@ export async function handleReview(body: Record<string, unknown>, who: Identity)
     if (body.action === 'proyecto') {
       const project = db.collection('academy_projects').doc()
       tx.create(project, { cursoId: id, title, revision, brief: record.brief, decision, estado: 'propuesta',
+        ...(record.report.oportunidad && { oportunidad: record.report.oportunidad }),
         estrategia: record.report.next, fase: record.report.phase, media: record.report.mean })
       return { projectId: project.id }
     }

@@ -109,3 +109,18 @@ it('rejects blocked images and never sends Anthropic requests to Gemini', async 
   await expect(generateIllustration('Escena')).rejects.toThrow()
   expect(fake.fetch).toHaveBeenCalledTimes(1)
 })
+
+import { interview } from '../functions/src/ai/interview'
+it('keeps interview responses structured across providers', async () => {
+  const answers = { causa: '¿Dónde se repite?', alternativa: '¿Hay excepciones?', evidencia: 'Validar tres órdenes' }
+  fake.fetch.mockResolvedValueOnce(response(JSON.stringify({ ...answers, extra: 'drop' })))
+  expect(await interview('Capturas por duplicado')).toEqual(answers)
+  vi.stubEnv('AI_PROVIDER','anthropic')
+  fake.create.mockResolvedValue({ content: [{ type: 'tool_use', input: answers }] })
+  expect(await interview('Capturas por duplicado')).toEqual(answers)
+  expect(fake.fetch).toHaveBeenCalledOnce()
+})
+it('rejects incomplete or oversized interview output', async () => {
+  fake.fetch.mockResolvedValueOnce(response(JSON.stringify({ causa: 'texto', alternativa: 'texto', evidencia: 'a'.repeat(241) })))
+  await expect(interview('Trabajo repetido')).rejects.toThrow('Entrevista')
+})

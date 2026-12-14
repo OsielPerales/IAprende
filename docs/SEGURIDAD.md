@@ -16,6 +16,7 @@ Todas las operaciones HTTP usan `Authorization: Bearer <Firebase ID token>`; el 
 
 | Operación | Permiso |
 |---|---|
+| `academyInterviewFn` | Solo administración. Resumen explícito de 12 a 900 caracteres. Cuota y proveedor activo. |
 | `academyReviewFn` | Solo administración. Fichas privadas, revisiones y decisiones. |
 | `publishCourseFn` | Titular docente o administrador. Validación en transacción. |
 | `aiProxy`, `translateBlockFn`, `evaluatePromptFn`, `executePromptFn` | Cuenta registrada con perfil válido |

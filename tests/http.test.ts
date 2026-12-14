@@ -2,13 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   lookup: vi.fn(), where: vi.fn(), verifyIdToken: vi.fn(), profile: vi.fn(), runTransaction: vi.fn(),
   autoGrade: vi.fn(), course: vi.fn(), query: vi.fn(), gaps: vi.fn(), path: vi.fn(), translate: vi.fn(), evaluate: vi.fn(), execute: vi.fn(),
-  createMcp: vi.fn(),
+  createMcp: vi.fn(), interview: vi.fn(),
 }))
 vi.mock('../functions/src/firebaseAdmin.js', () => ({ auth: { verifyIdToken: mocks.verifyIdToken }, db: {
   collection: (name: string) => ({ doc: (id: string) => ({ get: name === "usuarios" ? mocks.profile : () => mocks.lookup(name, id) }), where: (...args: unknown[]) => ({ get: () => mocks.where(name, ...args) }) }), runTransaction: mocks.runTransaction,
 } }))
 vi.mock('firebase-functions/v2/https', () => ({ onRequest: (_opts: unknown, work: unknown) => work }))
 vi.mock('firebase-functions/v2/scheduler', () => ({ onSchedule: (_opts: unknown, work: unknown) => work }))
+vi.mock('../functions/src/ai/interview.js', () => ({ interview: mocks.interview }))
 vi.mock('../functions/src/ai/autoGrade.js', () => ({ autoGradeRespuesta: mocks.autoGrade }))
 vi.mock('../functions/src/ai/courseGenerator.js', () => ({ generateCourseFromTopic: mocks.course }))
 vi.mock('../functions/src/ai/analyticsQuery.js', () => ({ queryClassData: mocks.query }))
@@ -27,7 +28,7 @@ async function call(handler: any, body: unknown = {}, token?: string, method = '
   return res
 }
 const validBodies: Record<string, unknown> = {
-  academyReviewFn: { cursoId: 'c' }, publishCourseFn: { cursoId: 'c' }, generateIllustrationFn: { prompt: 'Escena' }, aiProxy: { messages: [{ role: 'user', content: 'Ejercicio' }] }, autoGradeRespuestaFn: { respuestaId: 'r' },
+  academyInterviewFn: { resumen: 'Registro repetido' }, academyReviewFn: { cursoId: 'c' }, publishCourseFn: { cursoId: 'c' }, generateIllustrationFn: { prompt: 'Escena' }, aiProxy: { messages: [{ role: 'user', content: 'Ejercicio' }] }, autoGradeRespuestaFn: { respuestaId: 'r' },
   generateCourseFromTopicFn: { topic: 'Curso', industryContext: 'Taller' }, queryClassDataFn: { query: 'Promedio' },
   detectKnowledgeGapsFn: { alumnoId: 'u' }, getPersonalizedLearningPathFn: { alumnoId: 'u', cursoId: 'c', recentScore: 80, courseTitle: 'Curso', quizTitle: 'Quiz' },
   translateBlockFn: { bloqueId: 'b' }, evaluatePromptFn: { prompt: 'Evalúa' }, executePromptFn: { prompt: 'Redacta' }, mcpServer: { jsonrpc: '2.0', method: 'tools/list', id: 1 },
@@ -63,7 +64,7 @@ describe('HTTP identity boundary', () => {
     expect((await call(api.executePromptFn, { prompt: 'Hola' }, 'ok')).statusCode).toBe(403)
   })
   it('blocks pupil grading, course generation and platform MCP', async () => {
-    for (const name of ['academyReviewFn', 'publishCourseFn', 'generateIllustrationFn', 'autoGradeRespuestaFn', 'generateCourseFromTopicFn', 'queryClassDataFn', 'mcpServer']) {
+    for (const name of ['academyInterviewFn', 'academyReviewFn', 'publishCourseFn', 'generateIllustrationFn', 'autoGradeRespuestaFn', 'generateCourseFromTopicFn', 'queryClassDataFn', 'mcpServer']) {
       expect((await call((api as any)[name], validBodies[name], 'ok')).statusCode).toBe(403)
     }
     expect(mocks.autoGrade).not.toHaveBeenCalled()
@@ -193,4 +194,16 @@ it('reserves reviews for administrators and rejects invalid designs before spend
   expect((await call(api.generateCourseFromTopicFn, { topic: 'Tema', industryContext: 'Curso', diseno: {} }, 'ok')).statusCode).toBe(400)
   expect(mocks.runTransaction).not.toHaveBeenCalled()
   expect(mocks.course).not.toHaveBeenCalled()
+})
+
+it('restricts interviews to administrators and forwards only an explicit summary', async () => {
+  const data = { resumen: 'Orden de trabajo duplicada', necesidad: 'Privado' }
+  mocks.profile.mockResolvedValue({ exists: true, data: () => ({ rol: 'maestro' }) })
+  expect((await call(api.academyInterviewFn, data, 'ok')).statusCode).toBe(403)
+  mocks.profile.mockResolvedValue({ exists: true, data: () => ({ rol: 'admin' }) })
+  expect((await call(api.academyInterviewFn, { resumen: 'corto' }, 'ok')).statusCode).toBe(400)
+  expect(mocks.runTransaction).not.toHaveBeenCalled()
+  expect((await call(api.academyInterviewFn, data, 'ok')).statusCode).toBe(200)
+  expect(mocks.runTransaction).toHaveBeenCalledOnce()
+  expect(mocks.interview.mock.calls).toEqual([[data.resumen]])
 })

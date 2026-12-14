@@ -1,3 +1,5 @@
+import { ProcessEditor, ProcessSummary, InterviewAssistant, Portfolio } from './ProcessInterview'
+import { routes as destinations, validProcess, type Process } from '../../functions/src/opportunity'
 import { useEffect, useState } from 'react'
 import { collection, doc, getDocs, onSnapshot } from 'firebase/firestore'
 import { Link, useNavigate } from 'react-router-dom'
@@ -13,7 +15,6 @@ import { CourseGeneratorModal } from './CourseGeneratorModal'
 
 const phases = { corregir: 'Corregir contenido', instrumentar: 'Preparar evaluación', calificar: 'Revisar entregas',
   recopilar: 'Ampliar muestra', reforzar: 'Reforzar aprendizaje', transferir: 'Verificar en el puesto' }
-const destinations = { academia: 'Academia iAprende', desarrollo: 'Investigación y desarrollo', automatizacion: 'Automatización' }
 const modes = { semi: 'Semiautomático', auto: 'Automático diario' }
 const choices = { aceptar: 'Aceptar estrategia', replantear: 'Pedir ajustes', proyecto: 'Crear propuesta de proyecto' }
 const field = 'block w-full min-w-0 mt-1 rounded-xl border border-graphite/15 p-2.5 bg-white text-sm'
@@ -45,17 +46,20 @@ export function Findings({ title, blocks, edit }: { title: string; blocks: Bloqu
 
 export function NeedIntake() {
   const navigate = useNavigate()
+  const [process, measure] = useState<Process>()
+  const [destination, select] = useState<Brief['destino']>('academia')
+  const [evidence, edit] = useState('')
   const [busy, wait] = useState(false)
   const [error, fail] = useState('')
   return <details className="bg-white rounded-2xl shadow-soft p-4 text-sm">
     <summary className="cursor-pointer text-cobalt font-medium">Nueva necesidad · Desarrollos Elaborados</summary>
     <form className="mt-3 space-y-3" onSubmit={async event => {
       event.preventDefault()
-      if (busy) return
+      if (busy || !AI_FUNCTIONS_URL || (process && !validProcess(process))) return
       const data = Object.fromEntries(new FormData(event.currentTarget))
       wait(true); fail('')
       try {
-        const { cursoId } = await academyPost('academyReviewFn', { action: 'intake', ...data })
+        const { cursoId } = await academyPost('academyReviewFn', { action: 'intake', ...data, proceso: process, destino: destination })
         navigate('/admin/curso/' + cursoId + '/editar')
       } catch (e) { fail(e instanceof Error ? e.message : 'No se pudo registrar la necesidad.') }
       finally { wait(false) }
@@ -63,9 +67,15 @@ export function NeedIntake() {
       <p>Se creará un borrador con un título visible para usuarios registrados. La ficha y el informe inicial quedan reservados a administración.</p>
       <label className="block">Título público del borrador<input className={field} required maxLength={120} name="titulo" /></label>
       <label className="block">Necesidad interna<textarea className={field} required minLength={8} maxLength={600} name="necesidad" /></label>
-      <label className="block">Evidencia de éxito<textarea className={field} required minLength={5} maxLength={300} name="evidencia" /></label>
+      <InterviewAssistant apply={value => { if (!evidence || confirm('¿Sustituir la evidencia actual?')) edit(value) }} />
+      <ProcessEditor value={process} change={measure} route={destination} choose={select} />
+      <label className="block">Destino inicial
+        <select className={field} value={destination} onChange={e => select(e.target.value as Brief['destino'])}>
+          {Object.entries(destinations).map(([k,v]) => <option key={k} value={k}>{v}</option>)}
+        </select></label>
+      <label className="block">Evidencia de éxito<textarea value={evidence} onChange={e => edit(e.target.value)} className={field} required minLength={5} maxLength={300} name="evidencia" /></label>
       <p>Inicio semiautomático · meta provisional 80 % · muestra de 5 · 45 minutos. Ajusta estos criterios en Diseño y seguimiento.</p>
-      {AI_FUNCTIONS_URL ? <button disabled={busy} className="btn-primary">Registrar necesidad</button> :
+      {AI_FUNCTIONS_URL ? <button disabled={busy || (!!process && !validProcess(process))} className="btn-primary">Registrar necesidad</button> :
         <p>Para probar la ficha sin servidor, abre Editar en el curso de ejemplo.</p>}
       {error && <p role="alert">{error}</p>}
     </form>
@@ -86,11 +96,13 @@ export function AcademyInbox() {
     <summary className="cursor-pointer font-medium">Desarrollos Elaborados · {reviews.filter(r => !r.decision).length} revisiones pendientes · {projects.length} propuestas</summary>
     {failed && <p role="alert">No se pudo leer la bandeja completa.</p>}
     <p className="my-3">Abre Editar en un curso o borrador y registra la necesidad en Diseño y seguimiento.</p>
+    <Portfolio items={reviews} title={id => cursos.find(c => c.id === id)?.titulo} />
     {reviews.map(r => <Link key={r.id} className="block py-2 border-t border-white/20 underline" to={'/admin/curso/' + r.id + '/editar'}>
       {cursos.find(c => c.id === r.id)?.titulo ?? 'Curso retirado'} · {phases[r.report.phase]} · {r.decision ? choices[r.decision.action] : 'Por revisar'} {r.errorAt && '· Error de actualización'}
     </Link>)}
     {projects.map(p => <div key={p.id} className="mt-3 bg-white text-graphite rounded-xl p-3 break-words">
       <strong>{p.title} · {destinations[p.brief.destino as Brief['destino']]}</strong>
+      {validProcess(p.brief.proceso) && <ProcessSummary value={p.brief.proceso} />}
       <p>{p.brief.necesidad}</p><p>{p.estrategia}</p><p>{p.decision.note}</p>
       <a className="underline text-cobalt" href={'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(p, null, 2))}
         download={'propuesta-' + p.id + '.json'}>Descargar propuesta JSON</a>
@@ -125,12 +137,12 @@ export function AcademyAudit({ curso, blocks, admin }: { curso: Curso; blocks: B
   const fillDraft = !!saved && !curso.publicado && blocks.length === 0
   const preview = valid ? evaluate(curso.titulo, blocks, brief, []) : null
   const report = saved?.report
-  const update = (key: keyof Brief, value: string | number) => { if (!draft) start(saved?.revision ?? 0); change({ ...brief, [key]: value }); status('') }
-  const select = (key: keyof Brief, label: string, options: Record<string, string>) => <label className="min-w-0">{label}
+  const update = (key: keyof Brief, value: string | number | Process | undefined) => { if (!draft) start(saved?.revision ?? 0); change({ ...brief, [key]: value }); status('') }
+  const select = (key: 'objetivo' | 'nivel' | 'destino' | 'modo', label: string, options: Record<string, string>) => <label className="min-w-0">{label}
     <select aria-label={label} className={field} value={brief[key]} onChange={e => update(key, e.target.value)}>
       {Object.entries(options).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
     </select></label>
-  const number = (key: keyof Brief, label: string, min: number, max: number) => <label>{label}
+  const number = (key: 'minutos' | 'meta' | 'muestra', label: string, min: number, max: number) => <label>{label}
     <input className={field} type="number" min={min} max={max} value={brief[key] || ''} onChange={e => update(key, Number(e.target.value))} /></label>
   async function run(action: string) {
     wait(true); status('')
@@ -161,6 +173,8 @@ export function AcademyAudit({ curso, blocks, admin }: { curso: Curso; blocks: B
     <fieldset disabled={busy} className="space-y-3 min-w-0">
       <label className="block">Necesidad de Desarrollos Elaborados
         <textarea className={field} maxLength={600} value={brief.necesidad} onChange={e => update('necesidad', e.target.value)} placeholder="¿Qué dificultad se repite y en qué proceso?" /></label>
+      <InterviewAssistant apply={v => { if (!brief.evidencia || confirm('¿Sustituir la evidencia actual?')) update('evidencia', v) }} />
+      <ProcessEditor value={brief.proceso} change={v => update('proceso', v)} route={brief.destino} choose={v => update('destino', v)} />
       <label className="block">Evidencia observable
         <textarea className={field} maxLength={300} value={brief.evidencia} onChange={e => update('evidencia', e.target.value)} placeholder="¿Qué deberá demostrar la persona en su puesto?" /></label>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -190,6 +204,7 @@ export function AcademyAudit({ curso, blocks, admin }: { curso: Curso; blocks: B
       {saved.previousPhase && <p>Informe anterior · {phases[saved.previousPhase]} · {fmt(saved.previousMean)}</p>}
       {saved.previousPhase && !saved.comparable && <p>Cambió el contenido o el criterio de medición. Revisa las diferencias antes de comparar.</p>}
       {saved.comparable && saved.previousPhase && saved.previousPhase !== report.phase && <p className="text-cobalt font-medium">Punto de inflexión · {phases[saved.previousPhase]} → {phases[report.phase]}</p>}
+      {saved.brief.proceso && <><h4 className="font-medium">Medición operativa registrada</h4><ProcessSummary value={saved.brief.proceso} /></>}
       <p className="font-medium">{report.strategy}</p><p>{report.next}</p>
       <details><summary>Hallazgos registrados ({report.total})</summary>{report.findings.map((f,i) => <p key={i}>{f.number || 'Curso'} · {f.action}</p>)}</details>
       {saved.decision ? <p>{choices[saved.decision.action]} · {saved.decision.note}</p> : !demo && <fieldset disabled={busy || !!draft} className="space-y-2">
@@ -199,6 +214,7 @@ export function AcademyAudit({ curso, blocks, admin }: { curso: Curso; blocks: B
       {!demo && <button className="underline text-cobalt" onClick={loadHistory}>Ver historial</button>}
       {history.map(h => <details key={h.revision}><summary>#{h.revision} · {phases[h.report.phase]} · {fmt(h.report.mean)}</summary>
         <p>{h.at} · {h.actor} · {h.brief.necesidad} · {h.brief.evidencia} · meta {h.brief.meta} %</p>
+        {h.brief.proceso && <ProcessSummary value={h.brief.proceso} />}
         <p>{h.report.strategy} · {h.decision ? choices[h.decision.action] + ' · ' + h.decision.note : 'Sin decisión'}</p>
       </details>)}
     </section>}
