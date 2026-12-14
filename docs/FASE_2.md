@@ -47,7 +47,7 @@ En Administración, abrir **Actividad de IA**, elegir un día UTC y pulsar Actua
 
 | Familia de tareas | Variable de Functions | Límite de salida por tarea en tokens |
 | --- | --- | --- |
-| Evaluación de respuestas y diseño de cursos | GEMINI_REASONING_MODEL | 600 y 3000 |
+| Evaluación de respuestas y diseño de cursos | GEMINI_REASONING_MODEL | 600 y 8000 |
 | Asistente, simulador y evaluación de prompts | GEMINI_MODEL | Hasta 4000, 1500 y 600 |
 | Consultas, brechas y ruta adaptativa | GEMINI_MODEL | 400, 600 y 400 |
 | Traducción y resumen diario | GEMINI_MODEL | 2000 y 200 |
@@ -88,3 +88,12 @@ Cada reactivo cuenta una vez, independientemente de su puntuación. Se toma la �
 Para verificar con datos de ejemplo, abrir Calificaciones y desplegar el grupo como maestro. El resumen identifica a un alumno que requiere refuerzo en Verificación de resultados. Como alumno, elegir Repasar en el inicio, seleccionar una opción incorrecta y revisar la pista. Corregir la opción y recargar. La evaluación conserva su 75 %. La práctica es local y no produce una segunda entrega ni un cambio de estado. Para obtener evidencia adicional el docente puede crear otra evaluación.
 
 Los indicadores se calculan con las preguntas vigentes. Cambiar las etiquetas, opciones o claves después de recibir entregas puede alterar la interpretación histórica. Conviene crear otra versión del cuestionario si cambia su contenido. La actualización del ejemplo no modifica los cursos ya guardados en Firestore.
+
+## Diseño de cursos y tutoría por actividad
+
+En Cursos → Generar con IA se muestran de 3 a 12 bloques. Web, Functions y MCP proponen siete por defecto. Se genera una lección HTML, una infografía, una escena de observación, tarjetas, una simulación de decisiones, una lista de verificación y el cuestionario. Al aumentar la longitud se añaden reflexión, dilema, bitácora, portada y una segunda simulación. El orden depende de la longitud. El modelo proporciona contenido y el servidor construye cada actividad antes de guardar el borrador en un lote.
+
+- Las simulaciones del generador de cursos usan elementos HTML nativos y texto escapado. Se pueden probar sin credenciales en el diálogo de generación de la versión de revisión.
+- En Imagen → Editar, revisar la escena, generar y elegir Usar ilustración o Descartar. Antes de aceptar, comprobar exactitud y texto alternativo. El editor comprime el resultado a JPEG de hasta 1100 píxeles y menos de 500 000 caracteres en el documento. Para muchos cursos ilustrados conviene migrar los archivos a almacenamiento de objetos y medir el coste de las lecturas.
+- El tutor usa descripciones, instrucciones y conceptos del bloque. En las imágenes se basa en el texto proporcionado. Las tarjetas comparten el frente. El cuestionario queda fuera del tutor.
+- La comprobación en staging debe cubrir generación real de un borrador, revisión visual, recarga del editor, proyección y lectura como alumno. Verificar tiempos y coste antes de habilitarlo en producción.

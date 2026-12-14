@@ -1,15 +1,15 @@
-import { isLessonHtml } from './lessonHtml.js'
+import { lessonPlan, materialize, type Kind } from './lessonBlocks.js'
 /**
  * SP2 — Generador de Cursos desde Lenguaje Natural
  *
  * Recibe una descripción del tema y genera una estructura completa de curso
- * con bloques (texto + cuestionario) lista para insertar en Firestore.
+ * con bloques (actividades + cuestionario) lista para insertar en Firestore.
  */
 import { db } from '../firebaseAdmin.js'
 import { runAI } from './orchestrator.js'
 
 interface GeneratedBloque {
-  tipo: 'texto' | 'cuestionario'
+  tipo: Kind
   contenido: Record<string, unknown>
 }
 
@@ -24,11 +24,13 @@ export function validateCourse(value: unknown, count: number): GeneratedCourse {
   const filled = (s: unknown) => typeof s === 'string' && !!s.trim()
   if (!filled(course?.titulo) || !filled(course.descripcion) || !Array.isArray(course.bloques)
       || course.bloques.length !== count) throw Error('Estructura de curso inválida')
+  const plan = lessonPlan(count)
+  const bloques: GeneratedBloque[] = []
   for (const [index, block] of course.bloques.entries()) {
-    if (index < count - 1) {
-      const html = block?.contenido?.html
-      if (block?.tipo !== 'texto' || !isLessonHtml(html))
-        throw Error('Contenido de lección inválido')
+    const tipo = plan[index]
+    if (block?.tipo !== tipo) throw Error('Secuencia de bloques inválida')
+    if (tipo !== 'cuestionario') {
+      bloques.push({ tipo, contenido: materialize(tipo, block.contenido) })
       continue
     }
     const questions = block?.contenido?.preguntas
@@ -50,17 +52,22 @@ export function validateCourse(value: unknown, count: number): GeneratedCourse {
           || q.correcta < 0 || q.correcta >= q.opciones.length)) throw Error('Opciones inválidas')
     }
     if (total !== 100) throw Error('Puntuación inválida')
+    const titulo = block.contenido.titulo
+    bloques.push({ tipo, contenido: { ...(filled(titulo) ? { titulo } : {}), preguntas: questions.map(q =>
+      Object.fromEntries(['id', 'texto', 'tipo', 'opciones', 'correcta', 'puntos', 'competencia', 'pista']
+        .filter(k => q[k] !== undefined).map(k => [k, q[k]]))) } })
   }
-  return course
+  return { titulo: course.titulo, descripcion: course.descripcion, bloques }
 }
 
 export async function generateCourseFromTopic(
   topic: string,
   industryContext: string,
   maestroId: string,
-  numBloques = 4
+  numBloques = 7
 ): Promise<{ cursoId: string; titulo: string; bloquesCount: number }> {
 
+  const plan = lessonPlan(numBloques)
   const message = await runAI('course', {
     tools: [{
       name: 'course_structure',
@@ -76,11 +83,14 @@ export async function generateCourseFromTopic(
             items: {
               type: 'object',
               properties: {
-                tipo: { type: 'string', enum: ['texto', 'cuestionario'] },
+                tipo: { type: 'string', enum: [...new Set(plan)] },
                 contenido: {
                   type: 'object',
                   properties: {
-                    html: { type: 'string' }, titulo: { type: 'string' },
+                    html: { type: 'string' }, titulo: { type: 'string' }, descripcion: { type: 'string' },
+                    promptImagen: { type: 'string' },
+                    elementos: { type: 'array', items: { type: 'object', required: ['frente'],
+                      properties: { frente: { type: 'string' }, reverso: { type: 'string' } } } },
                     preguntas: { type: 'array', items: {
                       type: 'object', required: ['id', 'texto', 'tipo', 'puntos'],
                       properties: {
@@ -112,8 +122,14 @@ Tema: "${topic}"
 Contexto industrial: "${industryContext}"
 Número de bloques: ${numBloques}
 
-Estructura esperada:
-- ${numBloques - 1} bloque(s) de tipo "texto" con contenido HTML formateado (usa <h2>, <p>, <ul>, <strong>)
+Respeta exactamente este orden de tipos: ${plan.join(' → ')}.
+Diseña una secuencia sobre un mismo caso. Cada actividad aporta algo nuevo. Si hay dos simulaciones, aumenta la dificultad.
+Dentro de contenido usa solo los campos del tipo solicitado. Salvo texto y cuestionario, incluye titulo (hasta 140 caracteres) y descripcion (hasta 600).
+- texto: html breve y semántico con ejemplo y pasos. Solo h2,h3,p,ul,ol,li,strong,em,br sin atributos.
+- imagen: titulo como pregunta de observación, descripcion de una escena que permita resolverla incluso sin imagen y promptImagen para ilustrar esa escena sin texto, marcas ni datos personales.
+- infografia, tarjetas_flip y simulador: 3 elementos con frente (hasta 100 caracteres) y reverso (hasta 240). Usa concepto y ejemplo, pregunta y respuesta, o acción y consecuencia razonada respectivamente. En simulador, descripcion plantea una decisión realista. No incluyas código.
+- checklist y caso_etico: 3 elementos con frente para pasos verificables o preguntas de debate sobre el dilema de descripcion.
+- campo_libre pide una reflexión aplicada. tabla_editable pide registrar proceso, tiempo semanal, repetición y potencial de apoyo con IA. portada presenta el objetivo.
 - 1 bloque de tipo "cuestionario" al final con 3 preguntas tipo "opcion_multiple" con opciones + 1 pregunta tipo "abierta" (IDs de texto únicos, correcta con índice desde cero, puntos positivos que deben sumar 100)
 
 Las tres preguntas objetivas deben medir una misma habilidad desde distintos ángulos. En cada una escribe el mismo nombre de habilidad en competencia (máximo 80 caracteres) y una pista específica (máximo 240 caracteres) sin revelar la respuesta.

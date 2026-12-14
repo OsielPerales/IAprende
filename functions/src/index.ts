@@ -1,4 +1,5 @@
-import { providerSecret } from './ai/provider.js'
+import { generateIllustration } from './ai/image.js'
+import { provider, providerSecret } from './ai/provider.js'
 /** Authenticated HTTP APIs; scheduled jobs use their managed service identity. */
 import { onRequest } from 'firebase-functions/v2/https'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
@@ -25,10 +26,18 @@ export const autoGradeRespuestaFn = onRequest(options, protectedPost(async (body
   await spend()
   return autoGradeRespuesta(id, rubric)
 }))
+export const generateIllustrationFn = onRequest(options, protectedPost(async (body, who, spend) => {
+  requireStaff(who)
+  const prompt = text(body, 'prompt', 1000)
+  if (provider() !== 'gemini' || !process.env.GEMINI_API_KEY?.trim())
+    throw new HttpError(409, 'La generación de imágenes requiere Gemini configurado. Puedes insertar una URL.')
+  await spend()
+  return generateIllustration(prompt)
+}))
 export const generateCourseFromTopicFn = onRequest({ ...options, timeoutSeconds: 120, memory: '512MiB' }, protectedPost(async (body, who, spend) => {
   const maestro = instructorId(who, body.maestroId)
   const topic = text(body, 'topic', 1000), context = text(body, 'industryContext', 4000)
-  const count = number(body, 'numBloques', 1, 12, 4)
+  const count = number(body, 'numBloques', 1, 12, 7)
   if (!Number.isInteger(count)) throw new HttpError(400, 'numBloques debe ser entero.')
   await spend()
   return generateCourseFromTopic(topic, context, maestro, count)

@@ -1,3 +1,4 @@
+import { ImagenConCallouts } from '../components/ImagenConCallouts'
 import { grade } from '../lib/grade'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Link } from 'react-router-dom'
@@ -465,6 +466,7 @@ function BlockReadOnly({ bloque }: { bloque: Bloque }) {
         )
     }
 
+    if (bloque.tipo === 'imagen') return <ImagenConCallouts url={c.url || ''} alt={c.alt || ''} caption={c.caption} cuadros={c.cuadros || []} layout={c.layout || 'completa'} />
     if (bloque.tipo === 'carrusel') {
         const imagenes = c.imagenes || []
         const img = imagenes[carouselIdx]

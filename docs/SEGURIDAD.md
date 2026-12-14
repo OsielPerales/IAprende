@@ -17,7 +17,7 @@ Todas las operaciones HTTP usan `Authorization: Bearer <Firebase ID token>`; el 
 | Operación | Permiso |
 |---|---|
 | `aiProxy`, `translateBlockFn`, `evaluatePromptFn`, `executePromptFn` | Cuenta registrada con perfil válido |
-| `generateCourseFromTopicFn`, `queryClassDataFn` | Maestro o administrador |
+| `generateCourseFromTopicFn`, `generateIllustrationFn`, `queryClassDataFn` | Maestro o administrador |
 | `autoGradeRespuestaFn` | Administrador o maestro con el alumno y curso de la entrega en un mismo grupo propio |
 | Generación/consulta con `maestroId` | Identidad propia; un admin puede seleccionar otro instructor |
 | `detectKnowledgeGapsFn` | Informe global reservado al titular o administrador |

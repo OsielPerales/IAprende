@@ -27,7 +27,7 @@ async function call(handler: any, body: unknown = {}, token?: string, method = '
   return res
 }
 const validBodies: Record<string, unknown> = {
-  aiProxy: { messages: [{ role: 'user', content: 'Ejercicio' }] }, autoGradeRespuestaFn: { respuestaId: 'r' },
+  generateIllustrationFn: { prompt: 'Escena' }, aiProxy: { messages: [{ role: 'user', content: 'Ejercicio' }] }, autoGradeRespuestaFn: { respuestaId: 'r' },
   generateCourseFromTopicFn: { topic: 'Curso', industryContext: 'Taller' }, queryClassDataFn: { query: 'Promedio' },
   detectKnowledgeGapsFn: { alumnoId: 'u' }, getPersonalizedLearningPathFn: { alumnoId: 'u', cursoId: 'c', recentScore: 80, courseTitle: 'Curso', quizTitle: 'Quiz' },
   translateBlockFn: { bloqueId: 'b' }, evaluatePromptFn: { prompt: 'Evalúa' }, executePromptFn: { prompt: 'Redacta' }, mcpServer: { jsonrpc: '2.0', method: 'tools/list', id: 1 },
@@ -63,7 +63,7 @@ describe('HTTP identity boundary', () => {
     expect((await call(api.executePromptFn, { prompt: 'Hola' }, 'ok')).statusCode).toBe(403)
   })
   it('blocks pupil grading, course generation and platform MCP', async () => {
-    for (const name of ['autoGradeRespuestaFn', 'generateCourseFromTopicFn', 'queryClassDataFn', 'mcpServer']) {
+    for (const name of ['generateIllustrationFn', 'autoGradeRespuestaFn', 'generateCourseFromTopicFn', 'queryClassDataFn', 'mcpServer']) {
       expect((await call((api as any)[name], validBodies[name], 'ok')).statusCode).toBe(403)
     }
     expect(mocks.autoGrade).not.toHaveBeenCalled()
@@ -166,4 +166,14 @@ describe('teaching permissions before quota and inference', () => {
     mocks.profile.mockResolvedValue({ exists: true, data: () => ({ rol: 'admin' }) })
     expect((await call(api.detectKnowledgeGapsFn, { alumnoId: 'a' }, 'ok')).statusCode).toBe(200)
   })
+})
+
+it('checks image input and provider availability before quota', async () => {
+  mocks.profile.mockResolvedValue({ exists: true, data: () => ({ rol: 'maestro' }) })
+  vi.stubEnv('AI_PROVIDER', 'anthropic')
+  try {
+    expect((await call(api.generateIllustrationFn, { prompt: ' ' }, 'ok')).statusCode).toBe(400)
+    expect((await call(api.generateIllustrationFn, { prompt: 'Escena' }, 'ok')).statusCode).toBe(409)
+    expect(mocks.runTransaction).not.toHaveBeenCalled()
+  } finally { vi.unstubAllEnvs() }
 })

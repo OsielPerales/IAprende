@@ -18,7 +18,7 @@ afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks() })
 it('selects models and caps by task and disables nested retries', async () => {
   await runAI('course', request)
   await runAI('digest', request)
-  expect(fake.create.mock.calls[0][0]).toMatchObject({ model: 'reason', max_tokens: 3000 })
+  expect(fake.create.mock.calls[0][0]).toMatchObject({ model: 'reason', max_tokens: 8000 })
   expect(fake.create.mock.calls[1][0]).toMatchObject({ model: 'fast', max_tokens: 200 })
   expect(fake.create.mock.calls[1][1]).toMatchObject({ maxRetries: 0 })
   await expect(runAI('grade', { ...request, max_tokens: 601 })).rejects.toThrow()

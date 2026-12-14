@@ -4,7 +4,7 @@ import { Activity, RefreshCw } from 'lucide-react'
 import { db } from '../lib/firebase'
 
 const labels: Record<string, string> = {
-    tutor: 'Asistente general', course: 'Generación de cursos', grade: 'Evaluación de respuestas',
+    image: 'Ilustraciones', tutor: 'Asistente general', course: 'Generación de cursos', grade: 'Evaluación de respuestas',
     path: 'Ruta de aprendizaje', gaps: 'Brechas de conocimiento', analytics: 'Consultas de clase',
     digest: 'Resumen diario', simulate: 'Simulador', evaluate: 'Evaluación de prompts', translate: 'Lectura y traducción',
 }

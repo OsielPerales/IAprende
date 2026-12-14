@@ -102,7 +102,7 @@ const TOOLS = [
         topic: { type: 'string' },
         industry_context: { type: 'string' },
         maestro_id: { type: 'string' },
-        num_bloques: { type: 'number' },
+        num_bloques: { type: 'integer', minimum: 1, maximum: 12, default: 7 },
       },
       required: ['topic', 'industry_context', 'maestro_id'],
     },

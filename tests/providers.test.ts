@@ -88,3 +88,24 @@ it('retries a transient Gemini rejection once on the same provider', async () =>
   expect(fake.fetch).toHaveBeenCalledTimes(2)
   expect(fake.create).not.toHaveBeenCalled()
 })
+
+import { generateIllustration } from '../functions/src/ai/image.js'
+it('requests one Gemini illustration, skips thoughts and records usage', async () => {
+  vi.stubEnv('GEMINI_IMAGE_MODEL', 'image-test')
+  fake.record.mockResolvedValue(undefined)
+  fake.fetch.mockResolvedValueOnce(Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [
+    { thought: true, inlineData: { mimeType: 'image/png', data: 'AAAA' } },
+    { inlineData: { mimeType: 'image/png', data: 'YWJj' } },
+  ] } }], usageMetadata: { candidatesTokenCount: 10 } }))
+  expect(await generateIllustration('Escena')).toEqual({ url: 'data:image/png;base64,YWJj' })
+  expect(fake.fetch.mock.calls[0][0]).toContain('image-test:generateContent')
+  expect(fake.record).toHaveBeenCalledWith('image', expect.objectContaining({ output: 10, failures: 0 }))
+})
+it('rejects blocked images and never sends Anthropic requests to Gemini', async () => {
+  fake.record.mockResolvedValue(undefined)
+  fake.fetch.mockResolvedValueOnce(Response.json({ candidates: [{ finishReason: 'SAFETY' }] }))
+  await expect(generateIllustration('Escena')).rejects.toThrow('Imagen')
+  vi.stubEnv('AI_PROVIDER', 'anthropic')
+  await expect(generateIllustration('Escena')).rejects.toThrow()
+  expect(fake.fetch).toHaveBeenCalledTimes(1)
+})

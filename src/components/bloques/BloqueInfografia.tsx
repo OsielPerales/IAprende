@@ -12,6 +12,7 @@ interface Pilar {
 interface ContenidoInfografia {
     titulo: string
     intro?: string
+    descripcion?: string
     pilares: Pilar[]
 }
 
@@ -39,7 +40,7 @@ export function BloqueInfografia({ contenido: c, isEditor }: Props) {
     return (
         <div className="p-4 md:p-6">
             <h3 className="font-serif text-xl text-graphite mb-1">{c.titulo}</h3>
-            {c.intro && <p className="text-sm text-graphite/50 mb-5">{c.intro}</p>}
+            {(c.descripcion || c.intro) && <p className="text-sm text-graphite/50 mb-5">{(c.descripcion || c.intro)}</p>}
 
             <div className="flex flex-col sm:flex-row gap-3">
                 {c.pilares.map((pilar, i) => {

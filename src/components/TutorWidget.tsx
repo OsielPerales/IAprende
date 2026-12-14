@@ -76,8 +76,7 @@ export function TutorWidget({ blockContent, courseTitle, summary }: Props) {
 
     return (
         <>
-            {/* Floating button */}
-            <div style={{ bottom: 'calc(1.5rem + var(--review-offset, 0px))' }} className="fixed right-6 z-50">
+            <div className="flex justify-end">
                 {!isOpen && (
                     <button
                         onClick={() => setIsOpen(true)}

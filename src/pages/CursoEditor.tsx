@@ -1,3 +1,4 @@
+import { IllustrationStudio } from '../components/IllustrationStudio'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useStore } from '../store/useStore'
@@ -167,7 +168,7 @@ function defaultContent(tipo: BloqueType): Record<string, unknown> {
         case 'comparador': return { titulo: 'Comparador', col_a_titulo: 'Opción A', col_b_titulo: 'Opción B', caracteristicas: ['Característica 1', 'Característica 2', 'Característica 3', 'Característica 4'], soluciones: {} }
         case 'infografia': return { titulo: 'Infografía', descripcion: '', pilares: [{ titulo: 'Pilar 1', descripcion: 'Descripción del pilar', color: 'mint', icono: '📌' }, { titulo: 'Pilar 2', descripcion: 'Descripción del pilar', color: 'lavender', icono: '💡' }, { titulo: 'Pilar 3', descripcion: 'Descripción del pilar', color: 'orange', icono: '🚀' }] }
         case 'tarjetas_flip': return { titulo: 'Tarjetas', descripcion: '', tarjetas: [{ frente: 'Frente', reverso: 'Reverso', color: '#2A4B7C' }, { frente: 'Frente 2', reverso: 'Reverso 2', color: '#E07A5F' }] }
-        case 'tabla_editable': return { titulo: 'Tabla de registro', descripcion: '', columnas: 'Proceso,Tiempo/semana,¿Se repite?,Candidato IA', progreso_field: 'bitacora', filas_default: [['', '', 'No', 'No'], ['', '', 'No', 'No']] }
+        case 'tabla_editable': return { titulo: 'Tabla de registro', descripcion: '', columnas: ['Proceso', 'Tiempo/semana', '¿Se repite?', 'Candidato IA'], progreso_field: 'bitacora', filas_default: [] }
         case 'checklist': return { titulo: 'Lista de verificación', descripcion: '', items: ['Item 1', 'Item 2', 'Item 3'], progreso_field: 'auditoria_etica' }
         case 'campo_libre': return { titulo: 'Campo de escritura', descripcion: '', placeholder: 'Escribe aquí...', template: '', progreso_field: 'rol_construido' }
         case 'simulador_prompt': return { titulo: 'Simulador de Prompt', instrucciones: 'Construye tu prompt maestro usando los 5 componentes.', rubrica_sistema: '' }
@@ -336,12 +337,15 @@ function BlockEditor({ bloque, onUpdate }: { bloque: Bloque; onUpdate: (c: Recor
         }
         return (
             <div className="space-y-5">
+                <IllustrationStudio initial={c.promptImagen || c.alt || c.caption || ''}
+                    accept={(url, promptImagen) => onUpdate({ ...c, url, promptImagen, alt: c.alt || promptImagen })} />
+                {c.url?.startsWith('data:image/') && <img src={c.url} alt={c.alt || ''} className="rounded-xl w-full" />}
                 <div className="grid grid-cols-2 gap-3">
                     <div className="col-span-2">
                         <label className="block text-xs font-medium text-graphite mb-1">URL de imagen</label>
-                        <input type="text" value={c.url || ''} onChange={(e) => onUpdate({ ...c, url: e.target.value })}
+                        <input type="text" value={c.url?.startsWith('data:image/') ? '' : c.url || ''} onChange={(e) => onUpdate({ ...c, url: e.target.value })}
                             className="w-full px-3 py-2 rounded-lg bg-cream border border-graphite/10 text-sm text-graphite focus:outline-none focus:ring-2 focus:ring-orange/30"
-                            placeholder="https://ejemplo.com/imagen.jpg" />
+                            placeholder={c.url?.startsWith('data:image/') ? 'Pega una URL para sustituir la ilustración' : 'https://ejemplo.com/imagen.jpg'} />
                     </div>
                     <div>
                         <label className="block text-xs font-medium text-graphite mb-1">Texto alt</label>
@@ -683,7 +687,7 @@ function BlockEditor({ bloque, onUpdate }: { bloque: Bloque; onUpdate: (c: Recor
                 </div>
                 <div>
                     <label className="block text-xs font-medium text-graphite mb-1">Columnas (separadas por coma)</label>
-                    <input type="text" value={c.columnas || ''} onChange={(e) => onUpdate({ ...c, columnas: e.target.value })}
+                    <input type="text" value={c.columnas || ''} onChange={(e) => onUpdate({ ...c, columnas: e.target.value.split(',') })}
                         className="w-full px-3 py-2 rounded-lg bg-cream border border-graphite/10 text-sm text-graphite focus:outline-none focus:ring-2 focus:ring-orange/30"
                         placeholder="Proceso,Tiempo/semana,¿Se repite?,Candidato IA" />
                 </div>

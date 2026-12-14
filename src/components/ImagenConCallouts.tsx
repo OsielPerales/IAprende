@@ -59,8 +59,8 @@ export function ImagenConCallouts({
                         style={heightStyle}
                     />
                 ) : (
-                    <div className="w-full flex items-center justify-center bg-graphite/5 rounded-xl" style={{ height: maxHeight === 'auto' ? 200 : maxHeight }}>
-                        <span className="text-graphite/20 text-sm font-mono">Sin imagen</span>
+                    <div className="w-full flex items-center justify-center bg-graphite/5 rounded-xl p-4" style={{ minHeight: maxHeight === 'auto' ? 200 : maxHeight }}>
+                        <span className="text-graphite text-sm leading-relaxed break-words">{alt || 'Sin imagen'}</span>
                     </div>
                 )}
 

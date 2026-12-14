@@ -1,3 +1,4 @@
+import { labels, lessonPlan, materialize } from '../../functions/src/ai/lessonBlocks'
 import { authenticatedFetch } from '../lib/http'
 /**
  * SP2 — Modal de Generación de Cursos desde Lenguaje Natural
@@ -12,6 +13,14 @@ import { Wand2, X, Loader2, Sparkles } from 'lucide-react'
 
 import { AI_FUNCTIONS_URL } from '../lib/ai'
 
+const example = materialize('simulador', {
+  titulo: 'Verificación', descripcion: 'La IA sugiere una cifra sin fuente. ¿Qué haces?',
+  elementos: [
+    { frente: 'Pedir otra respuesta', reverso: 'Repetir la consulta puede reproducir el mismo error.' },
+    { frente: 'Consultar el registro original', reverso: 'Compara la fecha, las unidades y el valor antes de usar la cifra.' },
+  ],
+})
+
 interface Props {
   maestroId: string
   onClose: () => void
@@ -21,7 +30,7 @@ export function CourseGeneratorModal({ maestroId, onClose }: Props) {
   const navigate = useNavigate()
   const [topic, setTopic] = useState('')
   const [context, setContext] = useState('')
-  const [numBloques, setNumBloques] = useState(4)
+  const [numBloques, setNumBloques] = useState(7)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -55,16 +64,18 @@ export function CourseGeneratorModal({ maestroId, onClose }: Props) {
   }
 
   if (!AI_FUNCTIONS_URL) return <div role="dialog" aria-label="Generación con IA" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-graphite/40">
-    <div className="bg-white rounded-2xl p-6 max-w-md space-y-4">
+    <div className="bg-white rounded-2xl p-6 max-w-md max-h-[90dvh] overflow-y-auto space-y-4">
       <h2 className="font-serif text-xl">Generación con IA</h2>
       <p>La generación de cursos con IA no está habilitada en esta versión. Puedes crear un curso manualmente y revisar los contenidos de ejemplo.</p>
+      <h3 className="font-medium">Prueba una simulación de ejemplo</h3>
+      <iframe sandbox="" title="Ejemplo de decisión" className="w-full h-72" srcDoc={String(example.html)} />
       <button className="btn-primary" onClick={onClose}>Cerrar</button>
     </div>
   </div>
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-graphite/40 backdrop-blur-sm">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-5">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[92dvh] overflow-y-auto p-6 space-y-5">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -111,17 +122,21 @@ export function CourseGeneratorModal({ maestroId, onClose }: Props) {
 
           <div>
             <label className="block text-sm font-medium text-graphite mb-1.5">
-              Número de módulos
+              Número de bloques
             </label>
             <select
               value={numBloques}
               onChange={e => setNumBloques(Number(e.target.value))}
               className="w-full px-3 py-2.5 rounded-xl border border-graphite/10 bg-cream text-sm text-graphite focus:outline-none focus:ring-2 focus:ring-cobalt/30"
             >
-              {[3, 4, 5, 6].map(n => (
-                <option key={n} value={n}>{n} módulos ({n - 1} de contenido + 1 quiz)</option>
+              {[3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => (
+                <option key={n} value={n}>{n} bloques</option>
               ))}
             </select>
+            <ol className="flex flex-wrap gap-1 mt-3" aria-label="Secuencia del borrador">
+              {lessonPlan(numBloques).map((kind, i) => <li key={i} className="rounded-lg bg-cobalt/10 text-cobalt text-xs px-2 py-1">{i + 1}. {labels[kind]}</li>)}
+            </ol>
+            {numBloques >= 5 && <p className="text-xs mt-2">El borrador incluye una escena descrita. Genera la ilustración desde Editar en el bloque Imagen o pega una URL.</p>}
           </div>
         </div>
 

@@ -1,3 +1,4 @@
+import { tutorContext } from '../lib/tutorContext'
 import { courseMemory, tutorSummary } from '../lib/learningMemory'
 import { grade } from '../lib/grade'
 import { authenticatedFetch } from '../lib/http'
@@ -170,6 +171,7 @@ export function CursoViewer({ cursoId }: { cursoId: string }) {
     if (progressError) return <div role="alert">No se pudo cargar tu avance. <button className="btn-secondary" onClick={() => window.location.reload()}>Reintentar</button></div>
     if (!restored && cursoBloques.length > 0) return <p role="status">Recuperando tu avance…</p>
     const currentBlock = cursoBloques[currentIndex]
+    const context = tutorContext(currentBlock)
     const isCompleted = currentBlock ? completedBlocks.has(currentBlock.id) : false
 
     const markComplete = async () => {
@@ -275,6 +277,14 @@ export function CursoViewer({ cursoId }: { cursoId: string }) {
 
             {warning && <p role="alert" className="text-red-700">{warning}</p>}
             {saving && <p role="status">Guardando entrega…</p>}
+            {currentBlock && context && (
+                <TutorWidget
+                    key={JSON.stringify([user?.id, cursoId, currentBlock.id])}
+                    summary={tutorSummary(memory)}
+                    blockContent={context}
+                    courseTitle={curso.titulo}
+                />
+            )}
             {/* Navigation */}
             <div className="flex items-center justify-between gap-2">
                 <button aria-label="Anterior" onClick={() => { setWarning(''); goPrev() }} disabled={currentIndex === 0} className="btn-secondary gap-2 disabled:opacity-30">
@@ -306,17 +316,7 @@ export function CursoViewer({ cursoId }: { cursoId: string }) {
                 )}
             </div>
 
-            {/* AI Tutor — only for text blocks */}
-            {currentBlock && (currentBlock.tipo === 'texto' || currentBlock.tipo === 'simulador') && (
-                <TutorWidget
-                    key={JSON.stringify([user?.id, cursoId, currentBlock.id])}
-                    summary={tutorSummary(memory)}
-                    blockContent={currentBlock.tipo === 'simulador'
-                        ? [currentBlock.contenido.titulo, currentBlock.contenido.instrucciones].filter(Boolean).join(' ')
-                        : String(currentBlock.contenido.html ?? '')}
-                    courseTitle={curso.titulo}
-                />
-            )}
+
         </div>
     )
 }

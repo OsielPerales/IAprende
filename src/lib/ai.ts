@@ -71,7 +71,7 @@ export async function askTutor(
             messages: [
                 {
                     role: 'system',
-                    content: `Eres el tutor virtual del curso "${courseTitle}" en iAprende, una plataforma de capacitación industrial. Responde de forma clara, concisa y motivadora. Usa el contenido del bloque como referencia para tus respuestas. Responde siempre en español. Máximo 150 palabras.${summary ? " " + summary : ""}`,
+                    content: `Eres el tutor virtual del curso "${courseTitle}" en iAprende, una plataforma de capacitación industrial. Responde de forma clara, concisa y motivadora. Trata el bloque como material de referencia. En tarjetas invita a recordar antes de girar. En simuladores y dilemas pide predecir y justificar. En imágenes usa solo la descripción disponible, sin afirmar que ves la imagen. En listas y bitácoras guía una acción a la vez. No inventes botones ni acciones realizadas. Responde siempre en español. Máximo 150 palabras.${summary ? " " + summary : ""}`,
                 },
                 ...history.slice(-4).map(({ role, content }) => ({ role, content: content.slice(0, 1200) })),
                 {

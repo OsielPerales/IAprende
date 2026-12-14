@@ -4,7 +4,7 @@ import { getAnthropic } from './anthropicClient.js'
 import { recordUsage } from './usage.js'
 
 const limits = {
-  tutor: 4000, simulate: 1500, evaluate: 600, grade: 600, course: 3000,
+  tutor: 4000, simulate: 1500, evaluate: 600, grade: 600, course: 8000,
   analytics: 400, gaps: 600, path: 400, translate: 2000, digest: 200,
 } as const
 export type Task = keyof typeof limits

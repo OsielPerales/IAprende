@@ -68,6 +68,7 @@ La estructura exacta de cada documento debe contrastarse con los tipos y operaci
 | `aiProxy` | `proxy/aiProxy.ts` | Adapta solicitudes con forma OpenAI al proveedor elegido |
 | `autoGradeRespuestaFn` | `ai/autoGrade.ts` | Califica una respuesta abierta con IA |
 | `generateCourseFromTopicFn` | `ai/courseGenerator.ts` | Genera curso desde tema/contexto y puede persistirlo |
+| `generateIllustrationFn` | `ai/image.ts` | Genera una propuesta visual para revisión docente |
 | `queryClassDataFn` | `ai/analyticsQuery.ts` | Contesta preguntas sobre datos de clase |
 | `detectKnowledgeGapsFn` | `ai/knowledgeGaps.ts` | Detecta brechas a partir de analítica del alumno |
 | `getPersonalizedLearningPathFn` | `ai/learningPath.ts` | Propone ruta adaptativa para alumno/curso |
