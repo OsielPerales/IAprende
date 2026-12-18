@@ -13,7 +13,9 @@ if (import.meta.env.MODE === 'review') {
     import('./review/ReviewToolbar').then(({ default: ReviewToolbar }) => {
         const controls = document.createElement('div')
         document.body.appendChild(controls)
-        document.body.style.paddingBottom = '140px'
+        const clearance = 'calc(var(--review-offset, 140px) + 24px)'
+        document.body.style.paddingBottom = clearance
+        document.documentElement.style.scrollPaddingBottom = clearance
         createRoot(controls).render(<ReviewToolbar />)
     })
 }

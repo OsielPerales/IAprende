@@ -17,7 +17,7 @@ export default function ReviewToolbar() {
     }
   }, [])
   const [copied, setCopied] = useState(false)
-  const [expanded, setExpanded] = useState(true)
+  const [expanded, setExpanded] = useState(() => !window.location.pathname.startsWith('/app/curso/'))
   function enter(role: UserRole) { enterReviewRole(role); window.location.assign(role === 'alumno' ? '/app' : '/' + role) }
   async function copy() {
     const context = `iAprende · Revisión visual\nPantalla: ${location.href}\nVersión: ${import.meta.env.VITE_BUILD_SHA || 'local'}\nQué observé:\nQué esperaba:`

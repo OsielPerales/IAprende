@@ -25,7 +25,7 @@ En **Calificaciones → grupo → Competencias → Revisar evidencias**, el inst
 
 ## Comprobaciones de entrega
 
-1. Ejecutar las pruebas de dominio con `npm test` y las de permisos con `npm run test:rules` sobre el emulador. Revisar cuota de lecturas y duración con grupos realistas.
+1. Ejecutar las pruebas de dominio con `npm test` y las de permisos con `npm run test:rules` sobre el emulador. Ejecutar `npm run test:evidence` para probar la función compilada con identidades de Auth, envíos simultáneos y lectura posterior en Firestore de prueba. Revisar cuota de lecturas y duración con grupos realistas.
 2. Ejecutar `npm run test:mobile` en revisión. El recorrido incluye consentimiento, corrección, reenvío, validación y la conservación del 75 % del ejemplo.
 3. En un proyecto de desarrollo desplegar juntos Functions, reglas e interfaz. Comprobar rechazo sin sesión con `npm run test:staging`. Repetir con alumno, docente, docente ajeno y administración. Abrir el mismo expediente en dos dispositivos y revisar que un intento antiguo no sobrescriba el nuevo.
 4. Crear un curso desde un recurso aprobado, añadir un cuestionario etiquetado, revisar y publicar en DEV. Confirmar que el número de origen permanece estable al modificar el recurso y que el expediente no copia documentos privados.
