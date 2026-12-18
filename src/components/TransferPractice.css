@@ -34,3 +34,11 @@
 .transfer-reminder { border-top: 1px solid #cadbd8; padding-top: 12px; }
 
 .transfer-practice select { margin-top: 6px; }
+.evidence > button { text-align: left; background: #eff4fa; border-color: #cad8ed; }
+.evidence .transfer-body { padding-top: 12px; }
+.evidence-row, .evidence-form { display: grid; gap: 10px; grid-template-columns: minmax(0,1fr); }
+.evidence-row { border-top: 1px solid #cadbd8; padding-top: 12px; }
+.evidence-row p { white-space: pre-line; margin-bottom: 6px; }
+.evidence-form input { margin-right: 8px; width: 18px; height: 18px; vertical-align: middle; }
+.evidence-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%,140px),1fr)); gap: 8px; }
+.evidence-counts span { padding: 8px; border-radius: 8px; background: #e3efed; }

@@ -1,3 +1,4 @@
+import { EvidencePanel } from './EvidencePanel'
 import { reminderKey } from '../lib/practiceCase'
 import { TransferPractice } from './TransferPractice'
 import { useState } from 'react'
@@ -5,6 +6,14 @@ import { groupSkills, level, skillsFor, type Exercise } from '../lib/competencie
 import type { Bloque, CuestionarioRespuesta } from '../types'
 
 type Evidence = { course: string; blocks: Bloque[]; entries: CuestionarioRespuesta[] }
+
+type Name = { id: string; name: string }
+function skillBlock(course: string, blocks: Bloque[], name: string) {
+    return blocks.find(b => b.curso_id === course && b.tipo === 'cuestionario' &&
+        Array.isArray(b.contenido.preguntas) && b.contenido.preguntas.some(q =>
+            q?.tipo === 'opcion_multiple' && typeof q.competencia === 'string' &&
+            q.competencia.trim().replace(/\s+/g, ' ') === name))?.id
+}
 
 function Practice({ exercise }: { exercise: Exercise }) {
     const [answer, choose] = useState<number>()
@@ -20,7 +29,7 @@ function Practice({ exercise }: { exercise: Exercise }) {
     </fieldset>
 }
 
-export function StudentSkills({ student, course, blocks, entries, expand }: Evidence & { student: string; expand?: boolean }) {
+export function StudentSkills({ student, course, blocks, entries, expand, groups }: Evidence & { student: string; expand?: boolean; groups: Name[] }) {
     const skills = skillsFor(course, student, blocks, entries)
     if (!skills.length) return null
     return <section aria-label="Competencias del curso" className="p-4 sm:p-5 bg-cream/60 space-y-3 text-sm">
@@ -38,11 +47,13 @@ export function StudentSkills({ student, course, blocks, entries, expand }: Evid
             </details>}
             {s.answered > 0 && <TransferPractice key={reminderKey(student, course, s.name)}
                 skill={s.name} storageKey={reminderKey(student, course, s.name)} />}
+            <EvidencePanel course={course} groups={groups} block={skillBlock(course, blocks, s.name)!} skill={s.name} />
         </div>)}
     </section>
 }
 
-export function GroupSkills({ title, roster, course, blocks, entries }: Evidence & { title: string; roster: string[] }) {
+export function GroupSkills({ title, members, group, course, blocks, entries }: Evidence & { title: string; members: Name[]; group: Name }) {
+    const roster = members.map(a => a.id)
     const skills = groupSkills(course, roster, blocks, entries)
     if (!skills.length) return null
     return <details className="m-4 rounded-xl bg-cream p-4 text-sm">
@@ -51,6 +62,7 @@ export function GroupSkills({ title, roster, course, blocks, entries }: Evidence
             <strong>{s.name}</strong>
             <p>{s.support} por reforzar · {s.reached} con objetivo alcanzado · {s.assessed - s.support - s.reached} con evidencia parcial · {new Set(roster).size - s.assessed} sin evidencia</p>
             {s.support > 0 && <TransferPractice skill={s.name} />}
+            <EvidencePanel course={course} groups={[group]} block={skillBlock(course, blocks, s.name)!} skill={s.name} roster={members} />
         </div>)}
     </details>
 }

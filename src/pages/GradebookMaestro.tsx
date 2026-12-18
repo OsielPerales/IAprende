@@ -95,7 +95,9 @@ export function GradebookMaestro() {
                         {isGrupoExpanded && (
                             <div className="border-t border-graphite/5">
                                 {cursos.filter(c => assigned.has(c.id)).map(c =>
-                                    <GroupSkills key={c.id} title={c.titulo} course={c.id} roster={alumnos.map(a => a.id)}
+                                    <GroupSkills key={c.id} title={c.titulo} course={c.id}
+                                        group={{ id: grupo.id, name: grupo.nombre }}
+                                        members={alumnos.map(a => ({ id: a.id, name: a.nombre + ' ' + a.apellido }))}
                                         blocks={quizBloques} entries={entries} />)}
                                 {quizBloques.length === 0 ? (
                                     <div className="p-6 text-center text-sm text-graphite/30 font-mono">

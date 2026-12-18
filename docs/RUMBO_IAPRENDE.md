@@ -2,6 +2,8 @@
 
 [Práctica autónoma, investigación y piloto de seguimiento](PRACTICA_Y_TRANSFERENCIA.md)
 
+[Expediente de aplicación y revisión docente](EXPEDIENTE_APLICACION.md)
+
 ## Objetivo general
 
 Convertir una dificultad de trabajo en conocimiento que el equipo pueda consultar, practicar y comprobar. Cuando aprender sea insuficiente, aprovechar la misma evidencia para diseñar un proyecto de desarrollo o estudiar una automatización.
@@ -21,7 +23,7 @@ La Academia iAprende será el punto de entrada para quien necesita aprender y el
 | Medir | ¿Mejoraron el aprendizaje y el proceso? | Calificaciones, tamaño de muestra, datos pendientes y resultado del piloto con calidad |
 | Decidir | ¿Conviene reforzar, cambiar el proceso o preparar un proyecto? | Estrategia elegida, justificación, responsable y próxima comprobación |
 
-Este es el recorrido previsto. Hoy se puede empezar por una necesidad o por un recurso de Biblioteca. Cada vía crea su propio borrador. El enlace entre ambas fichas, la asignación de responsables y el seguimiento posterior al trabajo son entregas pendientes.
+Este es el recorrido previsto. Hoy se puede empezar por una necesidad o por un recurso de Biblioteca. Cada vía crea su propio borrador. El curso creado desde Biblioteca conserva una referencia privada a la revisión original. El enlace entre ambas fichas, la asignación de responsables y el seguimiento posterior al trabajo son entregas pendientes.
 
 ## Un piloto para el taller
 
@@ -50,7 +52,7 @@ Este es el recorrido previsto. Hoy se puede empezar por una necesidad o por un r
 | 2. Biblioteca y trazabilidad | Fichas privadas, TXT y Markdown, revisión y copia a un curso nuevo | Vincular recurso y versión al borrador de una necesidad. Importar PDF, Word e imágenes con vista previa, referencia a la fuente, consentimiento antes de enviar datos y corrección humana. Comprobar que una revisión posterior no modifique cursos ya publicados. |
 | 3. Centro de proyectos | Cartera, propuestas descargables y decisión por versión | Convertir una propuesta en un piloto con responsable, plazo, estado y criterio de cierre. Un reintento debe conservar un solo proyecto y su historial. |
 | 4. Seguimiento ejecutivo | Prioridades, estado de revisión, meta, promedio, muestra y estrategia | Comparar periodos y separar oportunidades estimadas de mejoras observadas. Permitir abrir cada cifra y revisar su fuente. Excluir casos fallidos y evitar contar dos veces un proceso. |
-| 5. Práctica y transferencia | Reanudación, tutor, repaso, caso autónomo, aviso local a 72 h y calificación | Incorporar una tarea a 72 horas con evidencia anonimizada, rúbrica y validación del responsable. Mostrar por separado entregas aceptadas, pendientes y ausentes. |
+| 5. Práctica y transferencia | Práctica autónoma, aviso local, evidencia voluntaria, rúbrica docente e historial por grupo | Verificar en DEV la entrega desde varios dispositivos y contrastar con el desempeño observado en el puesto. |
 
 La orientación y los permisos se prueban en cada entrega. Cada pantalla comienza con una tarea principal y una explicación corta. Las opciones avanzadas se despliegan cuando hacen falta. El botón Guía orienta sin consumir cuota. El tutor y la generación utilizan el proveedor de IA configurado según sus capacidades. Las decisiones de publicar, compartir información o iniciar un piloto corresponden a personas autorizadas.
 
@@ -62,7 +64,7 @@ En **semiautomático**, la persona solicita el informe cuando dispone de evidenc
 
 Una instructora quiere que su equipo distinga un dato confiable de una respuesta de IA sin respaldo. Selecciona «Reconocer y distinguir», revisa dos ejemplos, corrige la ilustración y aprueba el curso. En su teléfono, una alumna identifica la fuente, justifica su elección y recibe una pista si confunde una afirmación con evidencia. Después resuelve un caso diferente. A las 72 horas entrega un ejemplo anonimizado de su trabajo. La instructora aplica una rúbrica y decide si hace falta otra práctica.
 
-La práctica autónoma y el aviso local a 72 horas ya están en el código. La entrega diferida al instructor y el registro de la rúbrica siguen pendientes.
+El código incorpora evidencia voluntaria con revisión docente y correcciones. El aviso sigue siendo local. Falta comprobar en campo el desempeño laboral.
 
 ## Qué existe en la rama de fase 2
 

@@ -131,3 +131,28 @@ export async function runTransaction(_db: unknown, work: (tx: any) => Promise<an
   const result = await work({ ...batch, get: getDoc })
   await batch.commit(); return result
 }
+
+// The review bundle uses fictitious accounts and the same access checks as the endpoint.
+export async function reviewEvidence(body: Record<string, unknown>) {
+  const { evidenceRequest } = await import('../../functions/src/evidence')
+  const uid = authInstance.currentUser?.uid
+  const profile = documents['usuarios/' + uid]
+  if (!profile) throw Error('Selecciona una cuenta de ejemplo.')
+  return evidenceRequest(body, { uid, role: profile.rol }, {
+    async read(path) { return documents[path] && clone(documents[path]) },
+    async list(path, group) {
+      const ref = collection(null, path)
+      const snap = await getDocs(group ? query(ref, where('grupo_id', '==', group)) : ref)
+      return snap.docs.map((d: any) => ({ id: d.id, data: d.data() }))
+    },
+    write(path, row) {
+      const next = { ...documents, [path]: row }
+      try {
+        localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(
+          Object.entries(next).filter(([key]) => !key.startsWith('academy_reviews/'))
+        )))
+      } catch { throw Error('No se pudo guardar la evidencia en este navegador.') }
+      documents = next
+    },
+  }, new Date().toISOString())
+}

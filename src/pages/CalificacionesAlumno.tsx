@@ -9,7 +9,7 @@ export function CalificacionesAlumno() {
     const { user } = useAuth()
     const [params] = useSearchParams()
     const review = params.get('repasar')
-    const { getCursosDeAlumno, bloques, respuestas } = useStore()
+    const { getCursosDeAlumno, getGruposDeAlumno, cursoGrupos, bloques, respuestas } = useStore()
 
     // Get all quiz blocks for published courses
     const cursosPublicados = user ? getCursosDeAlumno(user.id) : []
@@ -106,7 +106,10 @@ export function CalificacionesAlumno() {
                         )}
                     </div>
 
-                    {user && <StudentSkills key={user.id} student={user.id} expand={curso.id === review && !params.has('seguimiento')} course={curso.id} blocks={bloques} entries={respuestas} />}
+                    {user && <StudentSkills key={user.id} student={user.id}
+                        groups={getGruposDeAlumno(user.id).filter(g => cursoGrupos.some(cg =>
+                            cg.curso_id === curso.id && cg.grupo_id === g.id)).map(g => ({ id: g.id, name: g.nombre }))}
+                        expand={curso.id === review && !params.has('seguimiento')} course={curso.id} blocks={bloques} entries={respuestas} />}
                     {/* Quiz rows */}
                     {quizData.length === 0 ? (
                         <div className="p-5 text-sm text-graphite/30 text-center font-mono">Sin evaluaciones en este curso</div>

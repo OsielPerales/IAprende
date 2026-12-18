@@ -60,6 +60,7 @@ export default function Knowledge() {
           if (transfer && data) {
             if (row.state !== 'approved') throw Error('Aprueba primero el recurso.')
             tx.set(doc(db, 'cursos', courseId), { titulo: data.title.trim(), descripcion: '', maestro_id: user.id, publicado: false, created_at: stamp.updated })
+            tx.set(doc(db, 'academy_origins', courseId), { resource: row.id, revision: row.revision })
             tx.set(doc(db, 'bloques', crypto.randomUUID()), { curso_id: courseId, tipo: 'texto', orden: 1,
               contenido: { html: courseExcerpt(data.body) }, created_at: stamp.updated })
           } else {
@@ -162,7 +163,7 @@ export default function Knowledge() {
             <ChevronDown size={18} className={open ? 'rotate-180' : ''}/>
           </button>
           {open && <div className="px-5 pb-5 text-sm break-words space-y-3">
-            <p className="text-cobalt">Fuente · {row.source}</p>
+            <p className="text-cobalt">Fuente · {row.source} · Versión {row.revision}</p>
             <p className="whitespace-pre-wrap leading-relaxed">{row.body}</p>
             <div className="flex flex-wrap gap-2">
               <button className={primary} disabled={busy} onClick={() => approved ? edit(row, true) : save(row, 'approved')}>

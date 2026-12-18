@@ -173,6 +173,8 @@ let server, browser
   const grades = await page.locator('body').innerText()
   if (!grades.includes('87%') || grades.includes('NaN')) failures.push('Nota inconsistente')
   results.push('Revisión docente y lectura de nota y comentario por el alumno')
+  await require('./smoke-evidence.cjs')(page, controls)
+  results.push('Expediente, devolución docente, corrección y lectura posterior')
   await page.goto(base + '/app/curso/c-ia-estrategica', { waitUntil: 'networkidle' })
   if (!(await page.locator('body').innerText()).includes('IA Estratégica')) failures.push('Visor no cargó el curso de ejemplo')
   results.push('Alumno: visor del curso')

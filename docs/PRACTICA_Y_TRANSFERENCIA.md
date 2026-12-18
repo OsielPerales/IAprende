@@ -39,7 +39,7 @@ La práctica no modifica notas, envíos ni logros. El texto queda en memoria de 
 
 ## Siguientes entregas propuestas
 
-1. Guardar una evidencia voluntaria anonimizada y versionada con revisión por instructor, permisos por grupo, borrado y una única entrega por intento. Distinguir pendientes, ausentes y revisadas. Probar en emulador y en dos dispositivos.
+1. El [expediente de aplicación](EXPEDIENTE_APLICACION.md) incorpora la entrega voluntaria, el retiro del intento pendiente y la rúbrica docente. Validar el circuito completo en desarrollo conectado y en dos dispositivos.
 2. Permitir al instructor vincular cada caso a una versión aprobada de Biblioteca. Mostrar el fragmento verificable y abstenerse cuando falte respaldo o haya contradicción. Medir atribuciones incorrectas y costo por caso aprobado.
 3. Añadir simuladores con variables de pedido y una vista previa del costo de cada decisión. Comprobar con un caso oculto y contrastar con incidencias del proceso. Los datos de operación requieren autorización e integración independiente.
 

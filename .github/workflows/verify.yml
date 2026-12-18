@@ -1,7 +1,7 @@
 name: Verify iAprende
 on:
   pull_request:
-    branches: [main]
+    branches: [main, mejora/ia-fase2]
   workflow_dispatch:
 permissions:
   contents: read
