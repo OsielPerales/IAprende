@@ -106,7 +106,7 @@ export function CalificacionesAlumno() {
                         )}
                     </div>
 
-                    {user && <StudentSkills key={user.id} student={user.id} expand={curso.id === review} course={curso.id} blocks={bloques} entries={respuestas} />}
+                    {user && <StudentSkills key={user.id} student={user.id} expand={curso.id === review && !params.has('seguimiento')} course={curso.id} blocks={bloques} entries={respuestas} />}
                     {/* Quiz rows */}
                     {quizData.length === 0 ? (
                         <div className="p-5 text-sm text-graphite/30 text-center font-mono">Sin evaluaciones en este curso</div>

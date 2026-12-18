@@ -1,3 +1,4 @@
+import { caseRequest, parsePracticeCase } from './practiceCase'
 import { authenticatedFetch } from './http'
 /**
  * iAprende — AI Service
@@ -487,3 +488,13 @@ export async function getAdaptiveRecommendation(
     }
 }
 
+export async function generatePracticeCase(skill: string, delayed: boolean, signal: AbortSignal) {
+    if (isDemoAI) throw Error('La revisión usa casos locales.')
+    const response = await authenticatedFetch(AI_PROXY_URL, {
+        method: 'POST', signal,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(caseRequest(skill, delayed)),
+    })
+    const data = await response.json()
+    return parsePracticeCase(data?.choices?.[0]?.message?.content)
+}

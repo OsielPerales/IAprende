@@ -1,0 +1,36 @@
+.transfer-practice {
+    margin-top: 12px;
+    border: 1px solid #cadbd8;
+    border-radius: 14px;
+    color: #243849;
+    background: #f5faf8;
+    overflow-wrap: anywhere;
+    font-size: 0.9rem;
+    line-height: 1.55;
+}
+.transfer-practice summary { cursor: pointer; padding: 12px; color: #244775; font-weight: 600; }
+.transfer-body { padding: 0 14px 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.transfer-practice p { margin: 0; }
+.transfer-practice select, .transfer-practice button, .transfer-choice, .transfer-practice textarea {
+    box-sizing: border-box; width: 100%; padding: 10px 12px; min-height: 44px;
+    color: #234570; border: 1px solid #a6bfcb; background: white; border-radius: 10px; cursor: pointer;
+    font: inherit; white-space: normal;
+}
+.transfer-practice button { font-weight: 600; }
+.transfer-practice .transfer-action { background: #2a4b7c; border-color: #2a4b7c; color: white; }
+.transfer-practice button:disabled { cursor: default; background: #e4eae9; border-color: #d2ddda; color: #4b5d67; }
+.transfer-practice :focus-visible { outline: 3px solid #96502f; outline-offset: 2px; }
+.transfer-practice fieldset { padding: 0; margin: 0; min-width: 0; border: 0; }
+.transfer-practice legend { font-weight: 600; padding: 0; }
+.transfer-choice { margin-top: 8px; display: flex; align-items: baseline; gap: 10px; }
+.transfer-choice input { flex: none; accent-color: #2a4b7c; }
+.transfer-choice:has(input:checked) { background: #e0eaf7; border-color: #2a4b7c; }
+.transfer-practice textarea { margin-top: 6px; cursor: text; resize: vertical; }
+.transfer-practice label > strong { display: block; }
+.transfer-label { color: #33585a; font-size: .8rem; font-weight: 600; }
+.transfer-feedback { padding: 14px; background: #d4e5df; border-radius: 12px; display: grid; gap: 8px; }
+.transfer-guide ol { list-style: decimal; padding-left: 1.25rem; }
+.transfer-guide li, .transfer-guide p, .transfer-reminder p { margin-bottom: 8px; }
+.transfer-reminder { border-top: 1px solid #cadbd8; padding-top: 12px; }
+
+.transfer-practice select { margin-top: 6px; }

@@ -1,3 +1,5 @@
+import { reminderKey } from '../lib/practiceCase'
+import { TransferPractice } from './TransferPractice'
 import { useState } from 'react'
 import { groupSkills, level, skillsFor, type Exercise } from '../lib/competencies'
 import type { Bloque, CuestionarioRespuesta } from '../types'
@@ -34,6 +36,8 @@ export function StudentSkills({ student, course, blocks, entries, expand }: Evid
                 <summary className="cursor-pointer py-2 font-medium text-cobalt">Practicar {s.name}</summary>
                 {s.review.map(q => <Practice exercise={q} key={q.key} />)}
             </details>}
+            {s.answered > 0 && <TransferPractice key={reminderKey(student, course, s.name)}
+                skill={s.name} storageKey={reminderKey(student, course, s.name)} />}
         </div>)}
     </section>
 }
@@ -46,6 +50,7 @@ export function GroupSkills({ title, roster, course, blocks, entries }: Evidence
         {skills.map(s => <div key={s.name} className="mt-3 border-t border-graphite/10 pt-3 break-words">
             <strong>{s.name}</strong>
             <p>{s.support} por reforzar · {s.reached} con objetivo alcanzado · {s.assessed - s.support - s.reached} con evidencia parcial · {new Set(roster).size - s.assessed} sin evidencia</p>
+            {s.support > 0 && <TransferPractice skill={s.name} />}
         </div>)}
     </details>
 }
