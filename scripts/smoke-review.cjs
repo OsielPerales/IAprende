@@ -155,6 +155,7 @@ let server, browser
   await skills.getByRole('combobox').selectOption('low')
   await contrast.click()
   await skills.getByText(/Tu elección coincide aunque/).waitFor()
+  await skills.getByRole('button', { name: 'Recordármelo en 72 h' }).evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}))
   await skills.getByRole('button', { name: 'Recordármelo en 72 h' }).click()
   await skills.getByText(/Aviso local/).waitFor()
   await page.evaluate(() => {

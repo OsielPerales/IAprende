@@ -3,7 +3,8 @@ module.exports = async function testRoute(page, base, controls, results) {
   page.setDefaultTimeout(10000)
   const go = async path => {
     await page.goto(base + path, {waitUntil: 'networkidle'})
-    await controls.getByRole('button', {name: 'Reducir'}).click()
+    const reduce = controls.getByRole('button', {name: 'Reducir controles'})
+    if (await reduce.isVisible()) await reduce.click()
   }
   const click = async loc => {
     await loc.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}))
