@@ -80,7 +80,7 @@ export type ImagenLayout = 'completa' | 'derecha' | 'izquierda'
 
 // ─── Block types ─────────────────────────────────────────────────────────────
 export type BloqueType =
-    | 'texto' | 'carrusel' | 'cuestionario' | 'simulador' | 'imagen'
+    | 'texto' | 'carrusel' | 'cuestionario' | 'simulador' | 'imagen' | 'multimedia'
     | 'portada' | 'comparador' | 'infografia' | 'tarjetas_flip'
     | 'tabla_editable' | 'checklist' | 'campo_libre'
     | 'simulador_prompt' | 'caso_etico' | 'mapa_ecosistema' | 'resumen_personal'

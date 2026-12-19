@@ -1,3 +1,4 @@
+import ContinuousLearning from './pages/ContinuousLearning'
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { RoleGuard } from './components/RoleGuard'
@@ -77,6 +78,7 @@ function App() {
                     <Route path="/app/cursos" element={<RoleGuard allowedRoles={['alumno']}><AppLayout><CursosAlumno /></AppLayout></RoleGuard>} />
                     <Route path="/app/curso/:id" element={<RoleGuard allowedRoles={['alumno']}><AppLayout><CursoViewerWrapper /></AppLayout></RoleGuard>} />
                     <Route path="/app/grupos" element={<RoleGuard allowedRoles={['alumno']}><AppLayout><GruposAlumno /></AppLayout></RoleGuard>} />
+                    <Route path="/app/continuo" element={<RoleGuard allowedRoles={['alumno']}><AppLayout><ContinuousLearning /></AppLayout></RoleGuard>} />
                     <Route path="/app/calificaciones" element={<RoleGuard allowedRoles={['alumno']}><AppLayout><CalificacionesAlumno /></AppLayout></RoleGuard>} />
 
                     {/* ── Maestro ── */}
@@ -85,6 +87,7 @@ function App() {
                     <Route path="/maestro/cursos" element={<RoleGuard allowedRoles={['maestro']}><AppLayout><CursosMaestro /></AppLayout></RoleGuard>} />
                     <Route path="/maestro/curso/:id/editar" element={<RoleGuard allowedRoles={['maestro']}><AppLayout><CursoEditorWrapper /></AppLayout></RoleGuard>} />
                     <Route path="/maestro/grupos" element={<RoleGuard allowedRoles={['maestro']}><AppLayout><GruposAdmin /></AppLayout></RoleGuard>} />
+                    <Route path="/maestro/continuo" element={<RoleGuard allowedRoles={['maestro']}><AppLayout><ContinuousLearning /></AppLayout></RoleGuard>} />
                     <Route path="/maestro/calificaciones" element={<RoleGuard allowedRoles={['maestro']}><AppLayout><GradebookMaestro /></AppLayout></RoleGuard>} />
                     <Route path="/maestro/impartir" element={<RoleGuard allowedRoles={['maestro']}><AppLayout><CursosImpartir /></AppLayout></RoleGuard>} />
                     <Route path="/maestro/curso/:id/impartir" element={<RoleGuard allowedRoles={['maestro']}><ImpartirCursoWrapper /></RoleGuard>} />
@@ -98,6 +101,7 @@ function App() {
                     <Route path="/admin/curso-ia-v3/preview" element={<RoleGuard allowedRoles={['admin']}><AppLayout><Suspense fallback={<div className="p-6 text-graphite/60">Cargando vista previa…</div>}><CursoIAInteractivoV3Preview /></Suspense></AppLayout></RoleGuard>} />
                     <Route path="/admin/cursos" element={<RoleGuard allowedRoles={['admin']}><AppLayout><CursosMaestro /></AppLayout></RoleGuard>} />
                     <Route path="/admin/curso/:id/editar" element={<RoleGuard allowedRoles={['admin']}><AppLayout><CursoEditorWrapper /></AppLayout></RoleGuard>} />
+                    <Route path="/admin/continuo" element={<RoleGuard allowedRoles={['admin']}><AppLayout><ContinuousLearning /></AppLayout></RoleGuard>} />
                     <Route path="/admin/calificaciones" element={<RoleGuard allowedRoles={['admin']}><AppLayout><GradebookMaestro /></AppLayout></RoleGuard>} />
                     <Route path="/admin/config" element={<RoleGuard allowedRoles={['admin']}><AppLayout><div className="text-graphite/40 font-mono text-sm">Configuración — Próximamente</div></AppLayout></RoleGuard>} />
 

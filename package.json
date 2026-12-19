@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:versions": "node --experimental-strip-types --test tests/course-versions.synthetic.mjs",
     "test:versions:ui": "firebase emulators:exec --only auth,firestore --project demo-iaprende \"node scripts/smoke-versions.mjs\"",
-    "test:academy": "firebase emulators:exec --only firestore --project demo-iaprende \"node --test tests/course-versions.emulator.mjs && node --test tests/academy.emulator.mjs\"",
+    "test:academy": "firebase emulators:exec --only firestore --project demo-iaprende \"node --test tests/course-versions.emulator.mjs && node --test tests/continuous-learning.emulator.mjs && node --test tests/academy.emulator.mjs\"",
     "test:rules": "firebase emulators:exec --only firestore --project demo-iaprende \"node --test tests/firestore.rules.test.mjs\"",
     "check": "npm test && npm run test:versions && npm run build && npm --prefix functions run build && npm --prefix mcp-server run build",
     "dev:review": "vite --mode review --host 127.0.0.1",

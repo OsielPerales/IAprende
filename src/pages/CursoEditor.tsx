@@ -1,3 +1,5 @@
+import { VersionedMedia } from '../components/VersionedMedia'
+import { VersionedImageInput } from '../components/VersionedImageInput'
 import { CourseVersions } from '../components/CourseVersions'
 import { WorkspaceGuide } from '../components/WorkspaceGuide'
 import { AcademyAudit, Findings, academyPost } from '../components/AcademyAudit'
@@ -170,6 +172,7 @@ export function CursosMaestro() {
 
 const blockTypes: { type: BloqueType; icon: typeof FileText; label: string; color: string }[] = [
     { type: 'texto', icon: FileText, label: 'Texto', color: 'text-cobalt bg-cobalt/10' },
+    { type: 'multimedia', icon: Play, label: 'Audio / video breve', color: 'text-cobalt bg-cobalt/10' },
     { type: 'imagen', icon: Image, label: 'Imagen', color: 'text-rose-600 bg-rose-50' },
     { type: 'carrusel', icon: SplitSquareHorizontal, label: 'Carrusel', color: 'text-mint-dark bg-mint/30' },
     { type: 'cuestionario', icon: ClipboardList, label: 'Cuestionario', color: 'text-orange bg-orange/10' },
@@ -190,6 +193,7 @@ const blockTypes: { type: BloqueType; icon: typeof FileText; label: string; colo
 function defaultContent(tipo: BloqueType): Record<string, unknown> {
     switch (tipo) {
         case 'texto': return { html: '<h2>Nuevo bloque</h2><p>Escribe aqui...</p>' }
+        case 'multimedia': return {url:'',titulo:'',transcripcion:''}
         case 'imagen': return { url: '', alt: '', caption: '', layout: 'completa', cuadros: [] }
         case 'carrusel': return { imagenes: [{ url: '', caption: 'Imagen 1' }] }
         case 'cuestionario': return { titulo: 'Nuevo cuestionario', preguntas: [{ id: `q-${Date.now()}`, texto: 'Pregunta de ejemplo', tipo: 'opcion_multiple', opciones: ['Opcion A', 'Opcion B', 'Opcion C', 'Opcion D'], correcta: 0, puntos: 25 }] }
@@ -283,6 +287,8 @@ export function CursoEditor({ cursoId }: { cursoId: string }) {
                             onChange={e => updateCurso(cursoId, { descripcion: e.target.value })}
                             className="mt-1 w-full rounded-xl border border-graphite/20 p-3 text-base" />
                     </label>
+                    <VersionedImageInput label="Importar portada del curso" url={curso.portada_url} onChange={url=>void updateCurso(cursoId,{portada_url:url})}/>
+                    {curso.portada_url&&<button className="btn-ghost" onClick={()=>void updateCurso(cursoId,{portada_url:''})}>Quitar portada</button>}
                 </details>
             </div>
 
@@ -422,6 +428,13 @@ function BlockEditor({ bloque, onUpdate }: { bloque: Bloque; onUpdate: (c: Recor
         )
     }
 
+    if (bloque.tipo === 'multimedia') return <div className="space-y-3">
+      <label className="block">Título del recurso<input className="block w-full rounded-lg border p-2" value={c.titulo||''} onChange={e=>onUpdate({...c,titulo:e.target.value})}/></label>
+      <VersionedImageInput clip label="Importar audio o video breve" url={c.url} onChange={url=>onUpdate({...c,url})}/>
+      <p className="text-xs">MP3, WAV, OGG, MP4 o WebM · 450 KiB como máximo. Para clips más largos se requiere almacenamiento versionado dedicado.</p>
+      <label className="block">Transcripción o descripción accesible<textarea className="block w-full rounded-lg border p-2" value={c.transcripcion||''} onChange={e=>onUpdate({...c,transcripcion:e.target.value})}/></label>
+      <VersionedMedia contenido={c}/>
+    </div>
     if (bloque.tipo === 'imagen') {
         const cuadros = (c.cuadros || []) as InfoBox[]
         const layout: ImagenLayout = c.layout || 'completa'
@@ -437,6 +450,7 @@ function BlockEditor({ bloque, onUpdate }: { bloque: Bloque; onUpdate: (c: Recor
             <div className="space-y-5">
                 <IllustrationStudio initial={c.promptImagen || c.alt || c.caption || ''}
                     accept={(url, promptImagen) => onUpdate({ ...c, url, promptImagen, alt: c.alt || promptImagen })} />
+                <VersionedImageInput url={c.url} onChange={url=>onUpdate({...c,url})}/>
                 {c.url?.startsWith('data:image/') && <img src={c.url} alt={c.alt || ''} className="rounded-xl w-full" />}
                 <div className="grid grid-cols-2 gap-3">
                     <div className="col-span-2">
@@ -516,7 +530,8 @@ function BlockEditor({ bloque, onUpdate }: { bloque: Bloque; onUpdate: (c: Recor
                 {imagenes.map((img: any, i: number) => (
                     <div key={i} className="flex gap-2 items-start">
                         <div className="flex-1 space-y-2">
-                            <input type="text" value={img.url} onChange={(e) => { const u = [...imagenes]; u[i] = { ...img, url: e.target.value }; onUpdate({ ...c, imagenes: u }) }}
+                            <VersionedImageInput label={`Importar imagen ${i+1}`} url={img.url} onChange={url=>{const u=[...imagenes];u[i]={...img,url};onUpdate({...c,imagenes:u})}}/>
+                            <input type="text" value={img.url?.startsWith('data:image/')?'':img.url} onChange={(e) => { const u = [...imagenes]; u[i] = { ...img, url: e.target.value }; onUpdate({ ...c, imagenes: u }) }}
                                 className="w-full px-3 py-2 rounded-lg bg-cream border border-graphite/10 text-sm text-graphite focus:outline-none focus:ring-2 focus:ring-orange/30" placeholder="URL de la imagen" />
                             <input type="text" value={img.caption} onChange={(e) => { const u = [...imagenes]; u[i] = { ...img, caption: e.target.value }; onUpdate({ ...c, imagenes: u }) }}
                                 className="w-full px-3 py-2 rounded-lg bg-cream border border-graphite/10 text-sm text-graphite focus:outline-none focus:ring-2 focus:ring-orange/30" placeholder="Caption" />
@@ -998,6 +1013,7 @@ function BlockEditor({ bloque, onUpdate }: { bloque: Bloque; onUpdate: (c: Recor
 function BlockPreview({ bloque }: { bloque: Bloque }) {
     const c = bloque.contenido as any
     if (bloque.tipo === 'texto') return <div className="prose prose-sm max-w-none text-graphite" dangerouslySetInnerHTML={{ __html: c.html || '' }} />
+    if (bloque.tipo === 'multimedia') return <VersionedMedia contenido={c}/>
     if (bloque.tipo === 'imagen') {
         return <ImagenConCallouts url={c.url || ''} alt={c.alt || ''} caption={c.caption || ''} cuadros={(c.cuadros || []) as InfoBox[]} layout={(c.layout as ImagenLayout) || 'completa'} maxHeight={240} />
     }

@@ -32,6 +32,7 @@ const navByRole: Record<UserRole, NavItem[]> = {
         { label: 'Mis Cursos', path: '/app/cursos', icon: BookOpen },
         { label: 'Mis Grupos', path: '/app/grupos', icon: Users },
         { label: 'Calificaciones', path: '/app/calificaciones', icon: BarChart3 },
+        { label: 'Aprendizaje continuo', path: '/app/continuo', icon: ClipboardList },
     ],
     maestro: [
         { label: 'Inicio', path: '/maestro', icon: LayoutDashboard },
@@ -39,6 +40,7 @@ const navByRole: Record<UserRole, NavItem[]> = {
         { label: 'Impartir Curso', path: '/maestro/impartir', icon: Play },
         { label: 'Mis Grupos', path: '/maestro/grupos', icon: Users },
         { label: 'Calificaciones', path: '/maestro/calificaciones', icon: BarChart3 },
+        { label: 'Aprendizaje continuo', path: '/maestro/continuo', icon: ClipboardList },
     ],
     admin: [
         { label: 'Inicio', path: '/admin', icon: LayoutDashboard },
@@ -46,6 +48,7 @@ const navByRole: Record<UserRole, NavItem[]> = {
         { label: 'Biblioteca', path: '/admin/biblioteca', icon: Library },
         { label: 'Cursos', path: '/admin/cursos', icon: BookOpen },
         { label: 'Calificaciones', path: '/admin/calificaciones', icon: BarChart3 },
+        { label: 'Aprendizaje continuo', path: '/admin/continuo', icon: ClipboardList },
         { label: 'Grupos', path: '/admin/grupos', icon: Users },
         { label: 'Usuarios', path: '/admin/usuarios', icon: UserCog },
     ],

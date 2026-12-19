@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict'
+import {test} from 'node:test'
+if(!/^127\.0\.0\.1:\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST??''))throw Error('Local emulator required')
+process.env.GCLOUD_PROJECT='demo-iaprende'
+delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON
+const {db}=await import('../functions/lib/firebaseAdmin.js')
+const {publishVersion,forkVersion,compareVersions}=await import('../functions/lib/courseVersionService.js')
+const {handleContinuous,continuousSummary}=await import('../functions/lib/continuousService.js')
+const {handleReview}=await import('../functions/lib/auditService.js')
+const {mediaManifest,observations,competenceComparison,dueAt,overdue}=await import('../functions/lib/continuousCore.js')
+const {notificationId,digest}=await import('../functions/lib/courseVersionCore.js')
+const owner={uid:'continuous-owner',role:'maestro'}, pupil={uid:'continuous-pupil',role:'alumno'}, outsider={uid:'continuous-outsider',role:'alumno'}, other={uid:'other-owner',role:'maestro'}, admin={uid:'continuous-admin',role:'admin'}
+const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+Xz1sAAAAASUVORK5CYII='
+const gif='data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw=='
+const questions=[{id:'q1',texto:'¿Verificar?',tipo:'opcion_multiple',opciones:['Sí','No'],correcta:0,puntos:1,competencia:'Verificación'},
+  {id:'q2',texto:'¿Registrar?',tipo:'opcion_multiple',opciones:['Sí','No'],correcta:0,puntos:1,competencia:'Registro'}]
+test('manifest seals actual bytes, detects changes, rejects URLs, MIME spoofing, oversize, HTML media',()=>{
+  const course={titulo:'Multimedia',portada_url:png,bloques:[{id:'b',orden:1,tipo:'carrusel',contenido:{imagenes:[{url:gif}]}}]}
+  const manifest=mediaManifest(course)
+  assert.equal(manifest.assets.length,2);assert.equal(manifest.sealed,true)
+  assert.match(manifest.assets[0].sha256,/^[a-f0-9]{64}$/)
+  assert.notEqual(manifest.assets[0].sha256,manifest.assets[1].sha256)
+  assert.throws(()=>mediaManifest({...course,portada_url:'https://example.test/image.png'}),{status:409})
+  assert.throws(()=>mediaManifest({...course,portada_url:gif.replace('image/gif','image/png')}),{status:409})
+  assert.throws(()=>mediaManifest({...course,portada_url:'data:image/png;base64,'+Buffer.alloc(451*1024).toString('base64')}),{status:409})
+  assert.throws(()=>mediaManifest({...course,bloques:[{id:'r',orden:1,tipo:'texto',contenido:{html:'<img src="https://example.test/x">'}}]}),{status:409})
+  const legacy=mediaManifest({...course,portada_url:'https://example.test/image.png'},false)
+  assert.equal(legacy.sealed,false);assert.deepEqual(legacy.unresolved,['portada_url'])
+  const wav=Buffer.alloc(44);wav.write('RIFF');wav.write('WAVE',8)
+  const clip=mediaManifest({titulo:'Clip',bloques:[{id:'a',orden:1,tipo:'multimedia',contenido:{url:'data:audio/wav;base64,'+wav.toString('base64')}}]})
+  assert.equal(clip.assets[0].mime,'audio/wav')
+})
+test('objective comparability excludes changed items, duplicates, missing and subjective data',()=>{
+  const previous={titulo:'A',bloques:[{id:'old',orden:1,tipo:'cuestionario',contenido:{preguntas:questions}}]}
+  const after={titulo:'B',bloques:[{id:'new',origen_bloque:'old',orden:1,tipo:'cuestionario',contenido:{preguntas:[questions[0],{...questions[1],texto:'¿Registrar otra cosa?'}, {...questions[0],id:'dup'}, {...questions[0],id:'dup'}]}}]}
+  const result=competenceComparison(observations(previous,new Map([['old',{answers:{q1:1,q2:0}}]])),observations(after,new Map([['new',{answers:{q1:0,q2:0,dup:0}}]])))
+  assert.equal(result.find(x=>x.name==='Verificación').deltaPoints,100)
+  assert.equal(result.find(x=>x.name==='Registro').deltaPoints,null)
+  assert.equal(result.find(x=>x.name==='Verificación').afterItems,1)
+  assert.equal(competenceComparison(observations(previous,new Map()),observations(after,new Map()))[0].deltaPoints,null)
+  assert.equal(dueAt('2026-12-19T00:00:00Z',1),'2026-12-20T00:00:00.000Z')
+  assert(overdue({status:'pending',dueAt:'2026-12-20T00:00:00.000Z'},'2026-12-21T00:00:00.000Z'))
+  assert(!overdue({status:'accepted',dueAt:'2026-12-20T00:00:00.000Z'},'2026-12-21T00:00:00.000Z'))
+})
+test('mandatory workflow: atomic assignment, actual completion, scoped access, resubmit, accepted, unchanged grades and multimedia restoration',async()=>{
+  const root=db.collection('cursos').doc(), lesson=db.collection('bloques').doc(), quiz=db.collection('bloques').doc(), group=db.collection('grupos').doc()
+  await root.set({titulo:'Competencias y medios',descripcion:'Antes',maestro_id:owner.uid,publicado:false,portada_url:png})
+  await lesson.set({curso_id:root.id,tipo:'imagen',orden:1,contenido:{url:png,alt:'Ejemplo'}})
+  await quiz.set({curso_id:root.id,tipo:'cuestionario',orden:2,contenido:{preguntas:questions}})
+  const first=await publishVersion(root.id,owner)
+  await db.doc(`curso_grupos/${root.id}_${group.id}`).set({curso_id:root.id,grupo_id:group.id})
+  await db.doc(`grupo_alumnos/${group.id}_${pupil.uid}`).set({grupo_id:group.id,alumno_id:pupil.uid})
+  await db.doc(`progreso_alumno/${pupil.uid}_${root.id}`).set({userId:pupil.uid,cursoId:root.id,bloques_completados:[lesson.id,quiz.id]})
+  const oldAnswer=db.collection('respuestas').doc(JSON.stringify([pupil.uid,quiz.id]))
+  await oldAnswer.set({alumno_id:pupil.uid,bloque_id:quiz.id,curso_id:root.id,version_hash:first.hash,grupo_id_entrega:group.id,respuestas:{q1:1,q2:0},calificacion:50})
+  const draft=await forkVersion(root.id,owner)
+  const blocks=(await db.collection('bloques').where('curso_id','==',draft.cursoId).get()).docs
+  const newLesson=blocks.find(d=>d.get('tipo')==='imagen'),newQuiz=blocks.find(d=>d.get('tipo')==='cuestionario')
+  await newLesson.ref.update({'contenido.url':'https://example.test/mutable.png'})
+  let diff=await compareVersions(root.id,draft.cursoId,owner)
+  let req={expectedHash:diff.expectedHash,baseHash:diff.baseHash,politica:'required',nota:'Material nuevo',plazoDias:7,evidencia:'Explica la aplicación.'}
+  await assert.rejects(publishVersion(draft.cursoId,owner,req),{status:409})
+  assert(!(await db.doc('academy_update_tasks/'+notificationId(draft.cursoId,pupil.uid)).get()).exists)
+  await newLesson.ref.update({'contenido.url':gif})
+  await newQuiz.ref.update({'contenido.preguntas':[questions[0],{...questions[1],texto:'¿Registrar otra cosa?'}]})
+  diff=await compareVersions(root.id,draft.cursoId,owner);assert.equal(diff.media.changed,1)
+  req={...req,expectedHash:diff.expectedHash,baseHash:diff.baseHash}
+  await assert.rejects(publishVersion(draft.cursoId,owner,{...req,plazoDias:0}),{status:400})
+  const [a,b]=await Promise.all([publishVersion(draft.cursoId,owner,req),publishVersion(draft.cursoId,owner,req)])
+  const v2=a.repeated?b:a
+  assert.equal(v2.notified,1);assert.equal([a,b].filter(x=>x.repeated).length,1)
+  const taskId=notificationId(draft.cursoId,pupil.uid),ref=db.doc('academy_update_tasks/'+taskId)
+  let task=(await ref.get()).data()
+  assert.equal(task.status,'pending');assert.equal(task.sourceHash,first.hash);assert.equal(task.versionHash,v2.hash)
+  assert.equal(task.dueAt,dueAt(task.createdAt,7))
+  assert.equal((await handleContinuous({action:'list'},pupil)).tasks.find(t=>t.id===taskId).status,'pending')
+  assert.equal((await handleContinuous({action:'list'},outsider)).tasks.length,0)
+  await assert.rejects(handleContinuous({action:'history',taskId},other),{status:404})
+  const submit={action:'submit',taskId,revision:0,evidence:'Apliqué el procedimiento en un caso sintético.'}
+  await assert.rejects(handleContinuous(submit,outsider),{status:404})
+  await assert.rejects(handleContinuous(submit,pupil),{status:409})
+  await db.doc(`progreso_alumno/${pupil.uid}_${draft.cursoId}`).set({userId:pupil.uid,cursoId:draft.cursoId,bloques_completados:[newLesson.id,newQuiz.id]})
+  await assert.rejects(handleContinuous(submit,pupil),{status:409})
+  const newAnswer=db.collection('respuestas').doc(JSON.stringify([pupil.uid,newQuiz.id]))
+  await newAnswer.set({alumno_id:pupil.uid,bloque_id:newQuiz.id,curso_id:draft.cursoId,version_hash:first.hash,grupo_id_entrega:group.id,respuestas:{q1:0,q2:0},calificacion:null})
+  await assert.rejects(handleContinuous(submit,pupil),{status:409})
+  await newAnswer.update({version_hash:v2.hash,respuestas:{}})
+  await assert.rejects(handleContinuous(submit,pupil),{status:409})
+  await newAnswer.update({respuestas:{q1:0,q2:0}})
+  const outcomes=await Promise.allSettled([handleContinuous(submit,pupil),handleContinuous(submit,pupil)])
+  assert.equal(outcomes.filter(x=>x.status==='fulfilled').length,1)
+  task=(await ref.get()).data()
+  assert.equal(task.status,'submitted');assert.equal(task.competencies.find(x=>x.name==='Verificación').deltaPoints,100);assert.equal(task.competencies.find(x=>x.name==='Registro').deltaPoints,null)
+  const review={action:'review',taskId,revision:1,outcome:'accepted',feedback:'Revisado.',demonstration:'demonstrated'}
+  await assert.rejects(handleContinuous(review,pupil),{status:403})
+  await assert.rejects(handleContinuous({...review,demonstration:'partial'},owner),{status:400})
+  await handleContinuous({...review,outcome:'changes_requested',demonstration:'partial'},owner)
+  await assert.rejects(handleContinuous(submit,pupil),{status:409})
+  await handleContinuous({...submit,revision:2,evidence:'Evidencia revisada con resultados observables.'},pupil)
+  await handleContinuous({...review,revision:3},admin)
+  assert.equal((await ref.get()).get('status'),'accepted')
+  const history=(await handleContinuous({action:'history',taskId},pupil)).events
+  assert.equal(history.length,4)
+  for(const {hash,...event} of history)assert.equal(hash,digest(event))
+  assert.equal(history[3].submissionHash,history[2].hash)
+  assert.equal((await oldAnswer.get()).get('calificacion'),50);assert.equal((await newAnswer.get()).get('calificacion'),null)
+  assert.deepEqual(await db.runTransaction(tx=>continuousSummary(tx,draft.cursoId)),{total:1,pending:0,submitted:0,changes_requested:0,accepted:1,overdue:0})
+  await handleReview({action:'audit',cursoId:draft.cursoId,revision:0,brief:{necesidad:'Verificar aplicación',evidencia:'Registro de pasos',modo:'semi',nivel:'inicial',objetivo:'procedimiento',minutos:40,meta:85,muestra:1,destino:'academia'}},admin)
+  const audit=(await db.doc('academy_reviews/'+draft.cursoId).get()).data()
+  assert.equal(audit.continuous.accepted,1)
+  assert(!JSON.stringify(audit).includes('Evidencia revisada con resultados observables.'))
+  const restored=await forkVersion(root.id,owner)
+  const compare=await compareVersions(draft.cursoId,restored.cursoId,owner);assert.equal(compare.media.changed,1)
+  await publishVersion(restored.cursoId,owner,{expectedHash:compare.expectedHash,baseHash:compare.baseHash})
+  const oldManifest=(await db.doc('academy_course_versions/'+root.id).get()).get('media')
+  const newManifest=(await db.doc('academy_course_versions/'+restored.cursoId).get()).get('media')
+  assert.deepEqual(oldManifest.assets,newManifest.assets)
+  assert.equal((await ref.get()).get('status'),'accepted')
+  // Deliberate Admin SDK corruption is detected, instead of accepting altered proof.
+  await ref.collection('history').doc('1').update({evidence:'alterada externamente'})
+  await assert.rejects(handleContinuous({action:'history',taskId},pupil),{status:409})
+})
+test.after(async()=>{await db.terminate()})

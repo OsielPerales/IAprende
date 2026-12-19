@@ -4,6 +4,6 @@ const root = new URL('../functions/src/', import.meta.url)
 const target = new URL('./src/generated-ai/', import.meta.url)
 await rm(target, { recursive: true, force: true })
 await mkdir(target, { recursive: true })
-for (const path of ['ai', 'grade.ts', 'audit.ts', 'opportunity.ts', 'courseVersionCore.ts', 'courseVersionService.ts', 'security/http.ts', 'firebaseAdmin.ts', 'mcp/tools/aiTools.ts']) {
+for (const path of ['ai', 'grade.ts', 'audit.ts', 'opportunity.ts', 'courseVersionCore.ts', 'continuousCore.ts', 'courseVersionService.ts', 'security/http.ts', 'firebaseAdmin.ts', 'mcp/tools/aiTools.ts']) {
   await cp(new URL(path, root), new URL(path, target), { recursive: true })
 }

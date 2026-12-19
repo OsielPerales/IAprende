@@ -9,8 +9,8 @@ for (const name of ['FIRESTORE_EMULATOR_HOST','FIREBASE_AUTH_EMULATOR_HOST']) {
 process.env.GCLOUD_PROJECT='demo-iaprende'
 delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON
 const { db, auth }=await import('../functions/lib/firebaseAdmin.js')
-const { publishCourseFn, academyVersionsFn }=await import('../functions/lib/index.js')
-const handlers={ '/publishCourseFn':publishCourseFn, '/academyVersionsFn':academyVersionsFn }
+const { publishCourseFn, academyVersionsFn, academyContinuousFn }=await import('../functions/lib/index.js')
+const handlers={ '/publishCourseFn':publishCourseFn, '/academyVersionsFn':academyVersionsFn, '/academyContinuousFn':academyContinuousFn }
 let server, vite, browser
 try {
   // Actual Firebase HTTP handlers, with the same token checks and CORS as Functions.
@@ -47,7 +47,7 @@ try {
   }
   await db.doc('grupos/'+group).set({nombre:'Grupo sintético',maestro_id:teacher,descripcion:'Prueba'})
   await db.doc('cursos/'+root).set({titulo:'Práctica sintética',descripcion:'Versión uno',maestro_id:teacher,publicado:false})
-  await db.doc('bloques/'+lesson).set({curso_id:root,tipo:'cuestionario',orden:1,contenido:{titulo:'Evaluación sintética',preguntas:[{id:'q',texto:'¿Revisar?',tipo:'opcion_multiple',opciones:['Sí','No'],correcta:0,puntos:10}]}})
+  await db.doc('bloques/'+lesson).set({curso_id:root,tipo:'cuestionario',orden:1,contenido:{titulo:'Evaluación sintética',preguntas:[{id:'q',texto:'¿Revisar?',tipo:'opcion_multiple',opciones:['Sí','No'],correcta:0,puntos:10,competencia:'Verificación'}]}})
   // Initial release through the actual service.
   const {publishVersion}=await import('../functions/lib/courseVersionService.js')
   const first=await publishVersion(root,{uid:teacher,role:'maestro'})
@@ -92,16 +92,27 @@ try {
     await new Promise(r=>setTimeout(r,100))
   }
   assert.equal((await db.doc('cursos/'+draftId).get()).get('descripcion'),'Versión dos, material revisado')
+  const image=Buffer.from('R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==','base64')
+  await staff.getByLabel('Importar portada del curso').setInputFiles({name:'sintetica.gif',mimeType:'image/gif',buffer:image})
+  for(let i=0;i<50;i++){
+    if((await db.doc('cursos/'+draftId).get()).get('portada_url')?.startsWith('data:image/gif;'))break
+    await new Promise(r=>setTimeout(r,100))
+  }
+  assert.equal((await db.doc('cursos/'+draftId).get()).get('portada_url'),'data:image/gif;base64,'+image.toString('base64'))
   await staff.getByRole('button',{name:'Comparar y revisar publicación'}).click()
   await staff.getByText(/Cambió la ficha del curso/).waitFor()
+  await staff.getByText(/Archivos multimedia: 1 nuevos/).waitFor()
   await staff.getByLabel('Aviso a alumnos que completaron una versión anterior').selectOption('required')
   await staff.getByLabel('Qué cambió y qué debe revisar el alumno').fill('Revisa la ficha actualizada.')
+  await staff.getByLabel('Plazo de cumplimiento (días)').fill('7')
+  await staff.getByLabel('Evidencia de aplicación solicitada').fill('Explica la aplicación en un caso sintético.')
   await staff.getByRole('button',{name:'Aprobar y publicar nueva versión'}).click()
   await staff.getByText('Versión 2 · solo lectura',{exact:true}).waitFor()
   const old=await db.doc('cursos/'+root).get()
   assert.equal(old.get('descripcion'),'Versión uno')
   assert.equal((await db.doc('cursos/'+draftId).get()).get('numero_version'),2)
-  console.log('Publicación v2 confirmada y v1 conservada.')
+  assert.equal((await db.doc('academy_course_versions/'+draftId).get()).get('media').assets.length,1)
+  console.log('Publicación v2 confirmada, portada importada y sellada; v1 conservada.')
   const learner=await login(pupil,'app')
   await learner.getByRole('button',{name:'Notificaciones'}).click()
   await learner.getByText('Material requerido: Práctica sintética',{exact:true}).waitFor()
@@ -121,6 +132,24 @@ try {
   assert.equal(submission?.grupo_id_entrega,group)
   assert.equal((await db.doc('respuestas/'+JSON.stringify([pupil,lesson])).get()).get('calificacion'),100)
   console.log('Alumno autenticado: aviso abierto, evaluación v2 registrada y nota v1 intacta.')
+  await learner.goto(base+'/app/continuo')
+  await learner.getByText('Pendiente',{exact:true}).waitFor()
+  await learner.getByLabel('Descripción de evidencia').fill('Verifiqué la fuente y documenté el resultado sintético.')
+  await learner.getByRole('button',{name:'Entregar evidencia'}).click()
+  await learner.getByText('En revisión',{exact:true}).waitFor()
+  await staff.goto(base+'/maestro/continuo')
+  await staff.getByText('En revisión',{exact:true}).waitFor()
+  await staff.getByText('Medición de competencias (1)').click()
+  await staff.getByText(/Comparables: 1/).waitFor()
+  await staff.getByLabel('Valoración de aplicación').selectOption('demonstrated')
+  await staff.getByLabel('Retroalimentación de revisión').fill('Aplicación verificada con el caso sintético.')
+  await staff.getByRole('button',{name:'Aceptar evidencia'}).click()
+  await staff.getByText('Cumplida',{exact:true}).waitFor()
+  await learner.getByRole('button',{name:'Actualizar lista'}).click()
+  await learner.getByText('Cumplida',{exact:true}).waitFor()
+  await learner.getByRole('button',{name:'Ver historial de evidencia'}).click()
+  await learner.getByText(/Huella:/).first().waitFor()
+  console.log('Aprendizaje continuo: entrega, comparación de competencia, aceptación docente e historial autenticado.')
   await staff.goto(base+'/maestro/curso/'+root+'/editar')
   await staff.getByRole('button',{name:'Restaurar como borrador'}).click()
   await staff.waitForURL(url=>url.pathname.includes('/editar')&&!url.pathname.includes(root))

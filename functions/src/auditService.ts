@@ -1,3 +1,4 @@
+import { continuousSummary } from './continuousService.js'
 import { cleanProcess, validProcess } from './opportunity.js'
 import type { composeCourse } from './ai/courseGenerator.js'
 import type { Design } from './ai/director.js'
@@ -34,7 +35,8 @@ async function measure(tx: Tx, id: string, brief: Brief) {
   const { exam } = inspect(title, blocks)
   const entries = exam && verified ? await cohort(tx, id, exam.id, version) : []
   const report = evaluate(title, blocks, brief, entries)
-  return { title, version, report, digest: digest([version, report]) }
+  const continuous = await continuousSummary(tx,id)
+  return { title, version, report, continuous, digest: digest([version, report, continuous]) }
 }
 
 export async function runAudit(id: string, request?: { brief: Brief; actor: string; revision: number }) {
@@ -44,7 +46,7 @@ export async function runAudit(id: string, request?: { brief: Brief; actor: stri
     if (!request && previous?.brief?.modo !== 'auto') return
     if (request && (previous?.revision ?? 0) !== request.revision) throw new HttpError(409, 'Hay otra revisión. Recarga antes de guardar.')
     const brief: Brief = request?.brief ?? previous?.brief
-    const { version, report, digest } = await measure(tx, id, brief)
+    const { version, report, continuous, digest } = await measure(tx, id, brief)
     const at = now()
     if (!request && previous?.digest === digest) {
       tx.update(ref, { checkedAt: at, errorAt: null })
@@ -53,7 +55,7 @@ export async function runAudit(id: string, request?: { brief: Brief; actor: stri
     const revision = (previous?.revision ?? 0) + 1
     const comparable = previous?.version === version && previous?.brief?.meta === brief.meta &&
       previous?.brief?.muestra === brief.muestra && previous?.brief?.objetivo === brief.objetivo
-    const record = { revision, brief, report, version, digest, comparable, actor: request?.actor ?? 'scheduler',
+    const record = { revision, brief, report, continuous, version, digest, comparable, actor: request?.actor ?? 'scheduler',
       at, checkedAt: at, previousPhase: previous?.report.phase ?? null, previousMean: previous?.report.mean ?? null }
     tx.set(ref, record)
     tx.create(ref.collection('history').doc(String(revision)), record)

@@ -1,3 +1,4 @@
+import { handleContinuous } from './continuousService.js'
 import { interview } from './ai/interview.js'
 import { isObjective, validDesign } from './ai/director.js'
 import { generateIllustration } from './ai/image.js'
@@ -107,6 +108,7 @@ const reviewOptions = { timeoutSeconds: 120, maxInstances: 4, memory: '512MiB' a
 export const academyReviewFn = onRequest(reviewOptions, protectedPost(async (body, who) => handleReview(body, who)))
 export const publishCourseFn = onRequest(reviewOptions, protectedPost(async (body, who) =>
   publishCourse(documentId(body, 'cursoId'), who, body)))
+export const academyContinuousFn = onRequest(reviewOptions, protectedPost(async (body,who) => handleContinuous(body,who)))
 export const academyVersionsFn = onRequest(reviewOptions, protectedPost(async (body,who) => handleVersions(body,who)))
 export const dailyAcademyReviewFn = onSchedule({
   schedule: '0 6 * * *', timeZone: 'America/Matamoros', timeoutSeconds: 540, maxInstances: 1, memory: '512MiB',

@@ -59,3 +59,7 @@ Antes de autorizar una implementación en staging o producción:
 ## Siguiente etapa
 
 Bandeja de actualización requerida con plazo, responsable, evidencia del repaso, estado y evaluación de transferencia; registrar revisiones de calificación y consolidar informes comparables por competencia; versionar archivos multimedia; completar separación de lectura por organización y grupos; distinguir versiones históricas en analítica ejecutiva. El auditor debe recomendar una acción, no reescribir un curso por cuenta propia.
+
+## Ampliación del 19-12-2026: aprendizaje continuo
+
+Se implementa la bandeja de obligaciones con plazo, expediente versionado, evidencia y revisión humana, medición por reactivos comparables y manifiesto de multimedia. Véase [Aprendizaje continuo](APRENDIZAJE_CONTINUO.md) para contratos, límites, seguridad y comportamiento histórico. La calificación y separación de publicaciones se conservan. La integración incluye el auditor pedagógico y pruebas de emulador/GUI.

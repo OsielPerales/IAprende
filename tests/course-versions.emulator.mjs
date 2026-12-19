@@ -79,6 +79,7 @@ test('update a course without a quiz; incomplete pupils and unrelated groups are
   assert.equal(released.notified,1)
   assert((await db.doc(`notificaciones/${notificationId(draft.cursoId,'completed')}`).get()).exists)
   assert(!(await db.doc(`notificaciones/${notificationId(draft.cursoId,'partial')}`).get()).exists)
+  assert(!(await db.doc(`academy_update_tasks/${notificationId(draft.cursoId,'completed')}`).get()).exists)
 })
 test('a withdrawn legacy draft with historical evidence is blocked rather than certified',async()=>{
   const root=db.collection('cursos').doc(), lesson=db.collection('bloques').doc()

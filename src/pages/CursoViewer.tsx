@@ -1,3 +1,4 @@
+import { VersionedMedia } from '../components/VersionedMedia'
 import { tutorContext } from '../lib/tutorContext'
 import { courseMemory, tutorSummary } from '../lib/learningMemory'
 import { grade } from '../lib/grade'
@@ -447,6 +448,7 @@ export function StudentBlockView({
     if (bloque.tipo === 'mapa_ecosistema') return <BloqueMapa contenido={c} />
 
     // ── Original block types ─────────────────────────────────────────
+    if (bloque.tipo === 'multimedia') return <VersionedMedia contenido={c}/>
     if (bloque.tipo === 'imagen') return <div className="p-4 md:p-6"><ImagenConCallouts url={c.url || ''} alt={c.alt || ''} caption={c.caption} cuadros={c.cuadros || []} layout={c.layout || 'completa'} /></div>
 
     if (bloque.tipo === 'texto') return <TextoBlock bloqueId={bloque.id} html={c.html || ''} />

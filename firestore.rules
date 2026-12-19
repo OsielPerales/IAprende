@@ -43,6 +43,8 @@ service cloud.firestore {
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(reservedVersionFields().concat(['maestro_id']));
       allow delete: if editable(resource.data) && !('familia_id' in resource.data);
     }
+    // Expedientes y eventos privados, solo mediante Functions con autorización.
+    match /academy_update_tasks/{path=**} { allow read, write: if false; }
     match /academy_course_families/{id} { allow read, write: if false; }
     match /academy_course_versions/{id} { allow read, write: if false; }
     match /academy_version_events/{id} { allow read: if isAdmin(); allow write: if false; }

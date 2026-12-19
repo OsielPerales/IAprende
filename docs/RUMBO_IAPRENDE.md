@@ -120,3 +120,9 @@ Referencias del proyecto · [Fase 2](FASE_2.md) · [Permisos](SEGURIDAD.md) · [
 ## Entrega integrada: publicación y actualización por versión
 
 Ver [VERSIONES_CURSOS.md](VERSIONES_CURSOS.md). Las publicaciones nuevas conservan ID físico, huella y bloques; los borradores viven por separado. Las evaluaciones nuevas fijan el instrumento y la inscripción. El auditor excluye entregas históricas sin huella verificable. La restauración crea una nueva versión; administración o el titular aprueban la publicación y el aviso a alumnos. La revisión de código se valida con datos sintéticos; el piloto conectado, inventario de medios, migración y autorización de despliegue continúan pendientes.
+
+## Continuidad del aprendizaje tras publicar · 19-12-2026
+
+La revisión de cursos se extiende al trabajo posterior: cada publicación obligatoria genera un expediente para alumnos con finalización previa, con plazo, evidencia observable y dictamen humano. El auditor registra el estado de cumplimiento y recomienda intervención. La medición antes/después se limita a reactivos idénticos por competencia; los cambios de instrumento se excluyen para no confundir mejora con una prueba distinta. Las versiones pueden conservar recursos multimedia breves con sus huellas de bytes.
+
+[Flujo y límites del aprendizaje continuo](APRENDIZAJE_CONTINUO.md). Se mantiene la meta de verificar transferencia con casos reales anonimizados cuando exista autorización; la evidencia textual y los datos sintéticos no demuestran impacto real del taller. Restan adjuntos probatorios versionados, seguimiento operativo y responsables alternos, almacenamiento de medios grandes y segregación de lectura institucional.

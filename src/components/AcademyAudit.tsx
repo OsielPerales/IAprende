@@ -23,7 +23,7 @@ const choices = { aceptar: 'Aceptar estrategia', replantear: 'Pedir ajustes', pr
 const field = 'block w-full min-w-0 mt-1 rounded-xl border border-graphite/15 p-2.5 bg-white text-sm'
 const fmt = (n?: number | null) => n == null ? 'Sin datos' : n.toFixed(1) + ' %'
 type Decision = { action: keyof typeof choices; note: string; at: string; actor: string }
-type Review = { revision: number; at: string; checkedAt: string; brief: Brief; report: Report; decision?: Decision
+type Review = { continuous?: {total:number;pending:number;submitted:number;changes_requested:number;accepted:number;overdue:number}; revision: number; at: string; checkedAt: string; brief: Brief; report: Report; decision?: Decision
   comparable?: boolean; previousPhase?: Report['phase']; previousMean?: number; errorAt?: string; actor: string }
 
 export async function academyPost(name: string, body: object) {
@@ -278,6 +278,7 @@ export function AcademyAudit({ curso, blocks, admin }: { curso: Curso; blocks: B
       {saved.errorAt && <p role="alert">La última revisión automática falló. Repite la auditoría.</p>}
       <p>Evaluación puntuable final · {report.graded} calificados · {report.pending} pendientes · mínimo {saved.brief.muestra}</p>
       <p>Promedio {fmt(report.mean)} · meta {saved.brief.meta} %</p>
+      {saved.continuous&&saved.continuous.total>0&&<div className="rounded-xl bg-cream p-3"><strong>Actualizaciones obligatorias</strong><p>{saved.continuous.accepted}/{saved.continuous.total} cumplidas · {saved.continuous.pending} pendientes · {saved.continuous.submitted} en revisión · {saved.continuous.changes_requested} con ajustes · {saved.continuous.overdue} vencidas.</p><p>{saved.continuous.overdue>0?'Prioriza las vencidas y revisa las barreras de aplicación.':saved.continuous.submitted>0?'Revisa las evidencias entregadas.':'Continúa el seguimiento de aplicación.'}</p></div>}
       {saved.previousPhase && <p>Informe anterior · {phases[saved.previousPhase]} · {fmt(saved.previousMean)}</p>}
       {saved.previousPhase && !saved.comparable && <p>Cambió el contenido o el criterio de medición. Revisa las diferencias antes de comparar.</p>}
       {saved.comparable && saved.previousPhase && saved.previousPhase !== report.phase && <p className="text-cobalt font-medium">Punto de inflexión · {phases[saved.previousPhase]} → {phases[report.phase]}</p>}

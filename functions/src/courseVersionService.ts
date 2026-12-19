@@ -1,6 +1,7 @@
 import { db } from './firebaseAdmin.js'
 import { inspect, evaluate } from './audit.js'
 import { HttpError, documentId, requireStaff, text, type Identity } from './security/http.js'
+import { mediaManifest, dueAt } from './continuousCore.js'
 import { comparison, fingerprint, digest, isCompleted, makeNotification, notificationId, ordered, type CourseContent, type Policy, type BlockContent } from './courseVersionCore.js'
 
 type Tx = FirebaseFirestore.Transaction
@@ -34,6 +35,7 @@ export async function versionContent(tx: Tx, id: string) {
   const manifest = await tx.get(versions().doc(id))
   if (manifest.exists && (manifest.get('hash') !== hash || data.version_hash !== hash || data.publicado !== true || manifest.get('familiaId') !== data.familia_id || manifest.get('numero') !== data.numero_version))
     throw new HttpError(409, 'Integridad de versión publicada no coincide. No se usará para evaluar.')
+  if (manifest.exists && manifest.get('media') && digest(manifest.get('media'))!==digest(mediaManifest(content,false))) throw new HttpError(409,'Manifiesto multimedia alterado.')
   if (data.version_hash && !manifest.exists) throw new HttpError(409, 'Falta el manifiesto publicado.')
   return { course, content, hash, manifest, docs: query.docs }
 }
@@ -53,7 +55,7 @@ export async function adoptLegacy(id: string, who: Identity) {
     if (family.exists || v.course.get('familia_id')) throw new HttpError(409,'Estado de versionado inconsistente.')
     const at = now()
     tx.create(families().doc(id), { head: id, numero: 1, draft: null, owner: v.course.get('maestro_id') })
-    tx.create(versions().doc(id), manifestData(id,id,1,v.hash,v.content,who,at,{ baseline: true, historicalVerification: false }))
+    tx.create(versions().doc(id), manifestData(id,id,1,v.hash,v.content,who,at,{ baseline: true, historicalVerification: false, media:mediaManifest(v.content,false) }))
     tx.update(v.course.ref, publicData(id,1,v.hash))
     tx.create(db.collection('academy_publications').doc(), { cursoId:id, version:v.hash, actor:who.uid, at, baseline:true })
     return { cursoId: id, hash: v.hash, baseline: true }
@@ -115,7 +117,10 @@ export async function compareVersions(id: string, otherId: string, who: Identity
     if (!a.manifest.exists || a.course.get('familia_id') !== b.course.get('familia_id')) throw new HttpError(409,'Solo versiones de la misma familia.')
     const diff = comparison(a.content,b.content)
     const describe = (c:CourseContent, key:string) => { const block=c.bloques.find(x=>(x.origen_bloque??x.id)===key); return block ? {id:block.id,orden:block.orden,tipo:block.tipo} : null }
-    return { ...diff, details:[...diff.added,...diff.changed,...diff.removed].map(key=>({key,before:describe(a.content,key),after:describe(b.content,key)})), expectedHash:b.hash, baseHash:a.hash, base:id, target:otherId }
+    const oldMedia=mediaManifest(a.content,false), newMedia=mediaManifest(b.content,false)
+    const aMedia=new Map(oldMedia.assets.map(x=>[x.path,x.sha256])), bMedia=new Map(newMedia.assets.map(x=>[x.path,x.sha256]))
+    const media={added:newMedia.assets.filter(x=>!aMedia.has(x.path)).length,removed:oldMedia.assets.filter(x=>!bMedia.has(x.path)).length,changed:newMedia.assets.filter(x=>aMedia.has(x.path)&&aMedia.get(x.path)!==x.sha256).length,unresolved:newMedia.unresolved}
+    return { ...diff, media, details:[...diff.added,...diff.changed,...diff.removed].map(key=>({key,before:describe(a.content,key),after:describe(b.content,key)})), expectedHash:b.hash, baseHash:a.hash, base:id, target:otherId }
   })
 }
 
@@ -126,18 +131,18 @@ async function audience(tx: Tx, familyId: string, head: string, notify: boolean)
   const assignments = await tx.get(db.collection('curso_grupos').where('curso_id','==',head).limit(101))
   if (assignments.size > 100) throw new HttpError(409,'Demasiados grupos para una publicación del piloto.')
   const groups = [...new Set(assignments.docs.map(d => String(d.get('grupo_id'))))]
-  const eligible = new Set<string>()
+  const eligible = new Map<string,{sourceId:string;sourceHash:string;sourceNumber:number;groupId:string}>()
   if (!notify) return { groups, eligible }
-  const members = new Set<string>()
+  const members = new Map<string,string>()
   for (const group of groups) {
     const snap = await tx.get(db.collection('grupo_alumnos').where('grupo_id','==',group).limit(301))
     if (snap.size > 300) throw new HttpError(409,'Cohorte supera el límite del piloto.')
-    snap.docs.forEach(d => members.add(String(d.get('alumno_id'))))
+    snap.docs.forEach(d => {const uid=String(d.get('alumno_id')); if(d.id===group+'_'+uid&&!members.has(uid)) members.set(uid,group)})
     if (members.size > 300) throw new HttpError(409,'Cohorte supera el límite del piloto.')
   }
   const past = await tx.get(versions().where('familiaId','==',familyId).limit(21))
   if (past.size > 20) throw new HttpError(409,'Historial supera el límite de avisos del piloto.')
-  for (const release of past.docs) {
+  for (const release of [...past.docs].sort((a,b)=>b.get('numero')-a.get('numero'))) {
     const v = await versionContent(tx,release.id)
     // Courses without quizzes use recorded completion only; this is not a grade.
     // If there are several instruments, require an actual submission for every one.
@@ -160,7 +165,7 @@ async function audience(tx: Tx, familyId: string, head: string, notify: boolean)
     for (const p of progress.docs) {
       const uid = String(p.get('userId'))
       if (members.has(uid) && p.id === uid+'_'+release.id &&
-          isCompleted(ids,p.get('bloques_completados'),exams,submitted.get(uid) ?? new Set())) eligible.add(uid)
+          isCompleted(ids,p.get('bloques_completados'),exams,submitted.get(uid) ?? new Set()) && !eligible.has(uid)) eligible.set(uid,{sourceId:release.id,sourceHash:v.hash,sourceNumber:release.get('numero'),groupId:members.get(uid)!})
     }
   }
   return { groups, eligible }
@@ -187,10 +192,15 @@ export async function publishVersion(id: string, who: Identity, request: Record<
     const familyId = (v.course.get('familia_id') || id) as string
     const family = await tx.get(families().doc(familyId))
     let numero = 1, parent: string | null = null, diff: ReturnType<typeof comparison> | null = null
-    let groups: string[] = [], eligible = new Set<string>()
+    let groups: string[] = [], eligible = new Map<string,{sourceId:string;sourceHash:string;sourceNumber:number;groupId:string}>()
     const policy = (request.politica ?? 'none') as Policy
     if (!['none','recommended','required'].includes(policy)) throw new HttpError(400,'Política de actualización inválida.')
     const note = text(request,'nota',600,policy === 'none').trim()
+    const days = request.plazoDias ?? 30
+    if(policy==='required' && (typeof days!=='number'||!Number.isInteger(days)||days<1||days>90)) throw new HttpError(400,'Plazo de 1 a 90 días.')
+    const evidenceInstruction = policy==='required' ? (request.evidencia===undefined ? note : text(request,'evidencia',600).trim()) : ''
+    const media = mediaManifest(v.content)
+    if(media.assets.length>300) throw new HttpError(409,'El curso supera el límite de 300 archivos multimedia del piloto.')
     if (family.exists) {
       parent = family.get('head') as string
       if (family.get('draft') !== id || v.course.get('base_version') !== parent || family.get('owner') !== v.course.get('maestro_id')) throw new HttpError(409,'Borrador desactualizado.')
@@ -201,17 +211,24 @@ export async function publishVersion(id: string, who: Identity, request: Record<
       if (request.expectedHash !== v.hash || request.baseHash !== old.hash) throw new HttpError(409,'Compara de nuevo antes de aprobar la publicación.')
       numero = family.get('numero') + 1
       ;({groups,eligible} = await audience(tx,familyId,parent,policy !== 'none'))
-      if (groups.length + eligible.size + 4 > maxWrites) throw new HttpError(409,'Publicación supera el límite transaccional del piloto.')
+      if (groups.length + eligible.size * (policy==='required'?2:1) + 4 > maxWrites) throw new HttpError(409,'Publicación supera el límite transaccional del piloto.')
     } else if (familyId !== id || v.course.get('base_version') || policy !== 'none') throw new HttpError(409,'Familia inválida o aviso sin versión anterior.')
     const at = now()
-    tx.create(versions().doc(id),manifestData(id,familyId,numero,v.hash,v.content,who,at,{parent,origin:v.course.get('origen_version') ?? null,diff,policy,note,notified:eligible.size,baseline:false}))
+    tx.create(versions().doc(id),manifestData(id,familyId,numero,v.hash,v.content,who,at,{parent,origin:v.course.get('origen_version') ?? null,diff,policy,note,notified:eligible.size,baseline:false,media,...(policy==='required'&&{dueDays:days,evidenceInstruction})}))
     if (family.exists) tx.update(family.ref,{head:id,numero,draft:null})
     else tx.create(family.ref,{head:id,numero,draft:null,owner:v.course.get('maestro_id')})
     tx.update(v.course.ref,publicData(familyId,numero,v.hash))
     tx.create(db.collection('academy_publications').doc(),{cursoId:id,version:v.hash,actor:who.uid,at,avisos:audit.findings.length,familiaId:familyId,numero,policy,notified:eligible.size})
     for (const group of groups) tx.create(db.collection('curso_grupos').doc(id+'_'+group),{curso_id:id,grupo_id:group,fecha_asignacion:at})
-    if (policy !== 'none') for (const uid of eligible) tx.create(db.collection('notificaciones').doc(notificationId(id,uid)),makeNotification(id,uid,v.content.titulo,numero,policy,note,at))
-    return {publicado:true,cursoId:id,version:numero,hash:v.hash,notified:eligible.size}
+    if (policy !== 'none') for (const [uid,source] of eligible) {
+      const taskId=notificationId(id,uid)
+      tx.create(db.collection('notificaciones').doc(taskId),makeNotification(id,uid,v.content.titulo,numero,policy,note,at))
+      if(policy==='required') tx.create(db.collection('academy_update_tasks').doc(taskId),{
+        ...source,courseId:id,versionHash:v.hash,numero,familiaId:familyId,title:v.content.titulo,owner:v.course.get('maestro_id'),pupil:uid,
+        status:'pending',revision:0,createdAt:at,dueAt:dueAt(at,days as number),note,evidenceInstruction
+      })
+    }
+    return {publicado:true,cursoId:id,version:numero,hash:v.hash,notified:eligible.size,requiredTasks:policy==='required'?eligible.size:0}
   })
 }
 

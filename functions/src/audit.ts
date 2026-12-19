@@ -57,6 +57,7 @@ export function inspect(title: string, blocks: Block[]) {
         if (!filled(c.url)) flag(i, 'Genera o inserta la ilustración pendiente.')
         if (!filled(c.alt)) flag(i, 'Describe la imagen con texto alternativo.')
         break
+      case 'multimedia': ok=filled(c.url)&&filled(c.transcripcion)&&filled(c.titulo); break
       case 'carrusel': ok = rows(c.imagenes, 'url'); break
       case 'simulador': ok = filled(c.html) && filled(c.instrucciones) && !c.html.includes('<h1>Hola</h1>'); break
       case 'infografia': ok = rows(c.pilares, 'titulo', 'descripcion'); break

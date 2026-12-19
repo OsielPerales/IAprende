@@ -93,6 +93,7 @@ export function NotificationsPanel({ notificaciones, onMarkRead, onMarkAllRead }
                       <p className="text-xs font-medium text-graphite mb-0.5">{notif.titulo}</p>
                       <p className="text-xs text-graphite/60 leading-relaxed">{notif.cuerpo}</p>
                       {notif.tipo==='curso_actualizado' && notif.cursoId && <Link className="text-xs text-cobalt underline" to={'/app/curso/'+notif.cursoId} onClick={()=>setOpen(false)}>Abrir nueva versión</Link>}
+                      {notif.tipo==='curso_actualizado'&&notif.politica==='required'&&<Link className="block text-xs text-cobalt underline mt-1" to='/app/continuo' onClick={()=>setOpen(false)}>Consultar seguimiento obligatorio</Link>}
                       <p className="text-[10px] text-graphite/25 font-mono mt-1">
                         {new Date(notif.created_at).toLocaleDateString('es-MX', {
                           weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'

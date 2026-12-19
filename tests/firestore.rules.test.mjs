@@ -283,3 +283,15 @@ test('a batch can create course and first block, but cannot write discarded draf
   await assertFails(deleteDoc(doc(t,'bloques','discarded')))
   await assertFails(setDoc(doc(t,'curso_grupos','discarded_g'),{curso_id:'discarded',grupo_id:'g'}))
 })
+
+test('expedientes de actualización y evidencia son privados incluso para titulares y administrador; no se escriben ni leen directamente', async()=>{
+  await env.withSecurityRulesDisabled(async ctx=>{
+    await setDoc(doc(ctx.firestore(),'academy_update_tasks','task'),{pupil:'a',owner:'t',status:'pending',revision:0})
+    await setDoc(doc(ctx.firestore(),'academy_update_tasks','task','history','1'),{action:'submit',evidence:'sintética'})
+  })
+  for(const uid of ['a','t','admin']){
+    const client=user(uid),task=doc(client,'academy_update_tasks','task'),event=doc(client,'academy_update_tasks','task','history','1')
+    await assertFails(getDoc(task));await assertFails(getDoc(event));await assertFails(updateDoc(task,{status:'accepted'}))
+    await assertFails(setDoc(event,{action:'review'}));await assertFails(deleteDoc(event))
+  }
+})
