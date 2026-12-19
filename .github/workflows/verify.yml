@@ -1,7 +1,7 @@
 name: Verify iAprende
 on:
   pull_request:
-    branches: [main]
+    branches: [main, mejora/ia-fase2]
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,6 +28,7 @@ jobs:
       - run: npm --prefix mcp-server ci --no-audit --no-fund
       - run: npm run check
       - run: npm run test:rules
+      - run: npm run test:evidence
       - run: npx playwright install --with-deps chromium
       - run: npm run test:mobile
       - run: npm run build:review

@@ -1,3 +1,4 @@
+import { handleEvidence } from './evidenceService.js'
 import { interview } from './ai/interview.js'
 import { isObjective, validDesign } from './ai/director.js'
 import { generateIllustration } from './ai/image.js'
@@ -21,6 +22,7 @@ import { protectedPost, requireStaff, requireAdmin, instructorId, text, document
 import { requireGradingAccess, requireTeachingAccess } from './security/teaching.js'
 
 const options = { timeoutSeconds: 60, secrets: [providerSecret()], maxInstances: 5 }
+export const academyEvidenceFn = onRequest({ maxInstances: 5 }, handleEvidence)
 export const aiProxy = onRequest(options, handleAiProxy)
 export const autoGradeRespuestaFn = onRequest(options, protectedPost(async (body, who, spend) => {
   requireStaff(who)

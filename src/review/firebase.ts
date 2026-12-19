@@ -131,3 +131,49 @@ export async function runTransaction(_db: unknown, work: (tx: any) => Promise<an
   const result = await work({ ...batch, get: getDoc })
   await batch.commit(); return result
 }
+
+// The review bundle uses fictitious accounts and the same access checks as the endpoint.
+export async function reviewEvidence(body: Record<string, unknown>) {
+  const { academyRequest } = await import('../../functions/src/impact')
+  const uid = authInstance.currentUser?.uid
+  const profile = documents['usuarios/' + uid]
+  if (!profile) throw Error('Selecciona una cuenta de ejemplo.')
+  return academyRequest(body, { uid, role: profile.rol }, {
+    async read(path) { return documents[path] && clone(documents[path]) },
+    async list(path, group) {
+      const ref = collection(null, path)
+      const snap = await getDocs(group ? query(ref, where('grupo_id', '==', group)) : ref)
+      return snap.docs.map((d: any) => ({ id: d.id, data: d.data() }))
+    },
+    write(path, row) {
+      const next = { ...documents, [path]: row }
+      try {
+        localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(
+          Object.entries(next).filter(([key]) => !key.startsWith('academy_reviews/'))
+        )))
+      } catch { throw Error('No se pudo guardar la evidencia en este navegador.') }
+      documents = next
+    },
+  }, new Date().toISOString())
+}
+
+// Opt-in second course for testing the student's route with fictitious data.
+export function addRouteExample() {
+  if (authInstance.currentUser?.uid !== 'demo-alumno-001' || documents['cursos/c-taller-ruta']) return
+  const course = 'c-taller-ruta'
+  const at = '2026-11-07T14:00:00Z'
+  documents['cursos/' + course] = { id: course, titulo: 'Control de órdenes · Ejemplo',
+    descripcion: 'Microcurso de demostración con una respuesta ficticia para practicar la verificación.',
+    maestro_id: 'demo-maestro-001', publicado: true, created_at: at }
+  documents['curso_grupos/' + course + '_grupo-ejemplo'] = { curso_id: course, grupo_id: 'grupo-ejemplo', fecha_asignacion: at }
+  documents['bloques/ruta-intro'] = { curso_id: course, orden: 1, tipo: 'texto', created_at: at,
+    contenido: { titulo: 'Antes de confirmar una orden', html: '<p>Compara el resumen con la última versión autorizada. Si difieren, registra la discrepancia y solicita confirmación al responsable.</p>' } }
+  documents['bloques/ruta-quiz'] = { curso_id: course, orden: 2, tipo: 'cuestionario', created_at: at,
+    contenido: { titulo: 'Fuentes de una orden', preguntas: [{ id: 'revision', tipo: 'opcion_multiple',
+      competencia: 'Verificación de resultados', texto: 'El resumen indica 12 piezas y la última orden autorizada indica 10. ¿Qué haces?',
+      opciones: ['Lanzar las 12 del resumen.', 'Señalar la diferencia y confirmar la cantidad antes de producir.'],
+      correcta: 1, puntos: 100, pista: 'Identifica la fuente autorizada y verifica la discrepancia.' }] } }
+  documents['respuestas/ruta-demo'] = { alumno_id: 'demo-alumno-001', bloque_id: 'ruta-quiz', respuestas: { revision: 0 },
+    calificacion: null, enviado_at: at }
+  save()
+}

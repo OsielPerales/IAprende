@@ -2,7 +2,7 @@ import type { Bloque, CuestionarioRespuesta } from '../types'
 
 export type Exercise = { key: string; text: string; options: string[]; correct: number; hint: string }
 export type Skill = {
-    name: string; total: number; answered: number; hits: number; review: Exercise[]
+    name: string; total: number; answered: number; hits: number; review: Exercise[]; lastAnswer?: string
 }
 export function level(s: Skill) {
     if (!s.answered) return 'Sin evidencia'
@@ -41,6 +41,9 @@ export function skillsFor(course: string, student: string, blocks: Bloque[], ent
             skill.total++
             const selected = answers?.[q.id]
             if (typeof selected !== 'number' || !Number.isInteger(selected) || selected < 0 || selected >= q.opciones.length) continue
+            const sent = latest.get(b.id)?.enviado_at
+            if (sent && Number.isFinite(Date.parse(sent)) && (!skill.lastAnswer || Date.parse(sent) > Date.parse(skill.lastAnswer)))
+                skill.lastAnswer = sent
             skill.answered++
             if (selected === q.correcta) skill.hits++
             else skill.review.push({
@@ -72,4 +75,11 @@ export function groupSkills(course: string, roster: string[], blocks: Bloque[], 
         }
     }
     return [...totals.values()].sort((a,b) => b.support - a.support)
+}
+
+export function skillBlock(course: string, blocks: Bloque[], name: string) {
+    return blocks.find(b => b.curso_id === course && b.tipo === 'cuestionario' &&
+        Array.isArray(b.contenido.preguntas) && b.contenido.preguntas.some(q =>
+            q?.tipo === 'opcion_multiple' && typeof q.competencia === 'string' &&
+            q.competencia.trim().replace(/\s+/g, ' ') === name))?.id
 }

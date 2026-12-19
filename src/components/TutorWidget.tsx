@@ -9,12 +9,14 @@ interface Message {
 }
 
 interface Props {
+    strategy?: string
     summary: string
     blockContent: string
     courseTitle: string
 }
 
-export function TutorWidget({ blockContent, courseTitle, summary }: Props) {
+export function TutorWidget({ blockContent, courseTitle, summary, strategy }: Props) {
+    const [transfer, adapt] = useState(false)
     const [share, setShare] = useState(false)
     const [isOpen, setIsOpen] = useState(false)
     const [messages, setMessages] = useState<Message[]>([
@@ -42,7 +44,8 @@ export function TutorWidget({ blockContent, courseTitle, summary }: Props) {
         setLoading(true)
 
         try {
-            const answer = await askTutor(question, blockContent, courseTitle, share ? summary : undefined, messages.slice(1))
+            const guidance = [share && summary, transfer && strategy].filter(Boolean).join(' ')
+            const answer = await askTutor(question, blockContent, courseTitle, guidance || undefined, messages.slice(1))
             setMessages((m) => [...m, { role: 'assistant', content: answer, timestamp: new Date() }])
         } catch {
             setMessages((m) => [...m, {
@@ -121,6 +124,17 @@ export function TutorWidget({ blockContent, courseTitle, summary }: Props) {
                             Usar mi avance en este bloque
                         </label>
                         <p className="mt-1 text-graphite/70">{share ? summary : 'Comparte un resumen y una pauta para el tutor. Cambiar la opción reinicia el chat.'}</p>
+                        {strategy && <>
+                            <label className="flex items-center gap-2 font-medium mt-2">
+                                <input type="checkbox" checked={transfer} disabled={loading} onChange={e => {
+                                    adapt(e.target.checked)
+                                    setMessages(m => m.slice(0, 1))
+                                }} />
+                                Adaptar con otros cursos
+                            </label>
+                            <p className="mt-1 text-graphite/70">Por las competencias en común, puedes añadir solo esta pauta. Cambiarla reinicia el chat.</p>
+                            <p className="font-medium mt-1">{strategy}</p>
+                        </>}
                     </div>
                     {/* Messages */}
                     <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-0">

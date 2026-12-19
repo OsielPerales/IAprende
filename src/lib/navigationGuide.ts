@@ -11,6 +11,8 @@ export type GuideTopic = {
 const study: GuideTopic[] = [
   { page: '', title: 'Retomar mi aprendizaje', terms: 'avance continuar empezar progreso reanudar',
     steps: ['Busca la tarjeta de tu curso en Inicio.', 'Pulsa Empezar o Continuar para ir al primer bloque pendiente.'] },
+  { page: '', title: 'Seguir mi ruta de aprendizaje', target: 'learning-route', terms: 'competencias repaso memoria autoevaluaciones borrar',
+    steps: ['En Inicio, revisa qué competencia conviene practicar y abre tu recorrido.', 'Pulsa Practicar ahora o Hacer el repaso. Al terminar puedes registrar si necesitaste ayuda.'] },
   { page: '/grupos', title: 'Solicitar acceso a un grupo', terms: 'inscripción entrar unirme',
     steps: ['Busca tu grupo y pulsa Solicitar ingreso.', 'Espera la aprobación. Si ya enviaste la solicitud, revisa aquí su estado.'] },
   { page: '/cursos', title: 'Encontrar mis cursos',
@@ -39,6 +41,8 @@ const manage: GuideTopic[] = [
     steps: ['En Revisiones, filtra los informes que requieren atención.', 'Abre el informe y revisa la evidencia antes de aceptar una estrategia o pedir ajustes.'] },
   { page: '/necesidades', title: 'Comparar oportunidades', target: 'review-portfolio', terms: 'ahorro horas cartera automatización',
     steps: ['Activa la medición de proceso en la ficha de la necesidad.', 'Consulta Cartera para comparar el tiempo potencial con la medición del piloto.'] },
+  { page: '/necesidades', title: 'Medir impacto en el trabajo', target: 'review-impact', terms: 'pedidos calidad retrabajos errores antes después',
+    steps: ['En Impacto, elige curso publicado, grupo y competencia.', 'Compara periodos y guarda la medición para conservar el estado del grupo.'] },
   { page: '/necesidades', title: 'Consultar propuestas', target: 'review-projects', terms: 'proyectos descargar json',
     steps: ['Abre Propuestas y despliega la decisión que te interesa.', 'La descarga contiene datos internos. Una propuesta de automatización necesita revisión técnica.'] },
   { page: '/biblioteca', title: 'Guardar una práctica', target: 'resource-new', terms: 'biblioteca importar archivo documento procedimiento conocimiento',

@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:evidence": "npm --prefix functions run build && firebase emulators:exec --only auth,firestore --project demo-iaprende \"node tests/evidence.emulator.mjs\"",
     "test:rules": "firebase emulators:exec --only firestore --project demo-iaprende \"node --test tests/firestore.rules.test.mjs\"",
     "check": "npm test && npm run build && npm --prefix functions run build && npm --prefix mcp-server run build",
     "dev:review": "vite --mode review --host 127.0.0.1",

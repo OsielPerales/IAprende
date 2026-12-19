@@ -231,3 +231,36 @@ test('knowledge stays private and revisions separate approval from changes', asy
   await assertSucceeds(updateDoc(ref, { revision: 4, body: 'Mejora' }))
   await assertFails(deleteDoc(ref))
 })
+
+test('transfer files are server-only, including for staff', async () => {
+  for (const uid of ['a','t','admin']) {
+    const journal = doc(user(uid), 'academy_transfer/a/memory/journal')
+    await assertFails(setDoc(journal, { version: 1, events: [] }))
+    await assertFails(getDoc(journal))
+    const impact = doc(user(uid), 'academy_transfer/g/courses/c/skills/s-example/measurements/1')
+    await assertFails(setDoc(impact, { version: 1 }))
+    await assertFails(getDoc(impact))
+    const ref = doc(user(uid), 'academy_transfer/g/courses/c/skills/s-example/students/a')
+    await assertFails(setDoc(ref, { version: 1, student: 'a' }))
+    await assertFails(getDoc(ref))
+  }
+})
+test('only admin can freeze an approved resource revision with a new draft', async () => {
+  const db = user('admin')
+  const original = doc(db, 'academy_knowledge', 'k')
+  await assertSucceeds(setDoc(original, { title: 'A', area: 'B', source: 'C', body: 'D',
+    kind: 'documento', state: 'draft', author: 'admin', updated: '2026-12-18', revision: 1 }))
+  function createDraft(revision) {
+    const batch = writeBatch(db)
+    batch.set(doc(db, 'cursos', 'new'), { maestro_id: 'admin', publicado: false })
+    batch.set(doc(db, 'academy_origins', 'new'), { resource: 'k', revision })
+    return batch.commit()
+  }
+  await assertFails(createDraft(1))
+  await assertSucceeds(updateDoc(original, { state: 'approved', revision: 2 }))
+  await assertFails(createDraft(1))
+  await assertSucceeds(createDraft(2))
+  await assertFails(getDoc(doc(user('a'), 'academy_origins', 'new')))
+  await assertFails(getDoc(doc(user('t'), 'academy_origins', 'new')))
+  await assertFails(updateDoc(doc(db, 'academy_origins', 'new'), { revision: 3 }))
+})

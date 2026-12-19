@@ -1,8 +1,9 @@
+import { transferStrategy } from '../lib/learningPath'
 import { tutorContext } from '../lib/tutorContext'
 import { courseMemory, tutorSummary } from '../lib/learningMemory'
 import { grade } from '../lib/grade'
 import { authenticatedFetch } from '../lib/http'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore'
 import { useAuth } from '../context/AuthContext'
@@ -94,8 +95,11 @@ export function CursosAlumno() {
 
 // ── Student Course Viewer (sequential) ──
 export function CursoViewer({ cursoId }: { cursoId: string }) {
-    const { cursos, bloques, respuestas, submitRespuesta, loadProgresoAlumno, upsertProgresoAlumno } = useStore()
+    const { cursos, bloques, respuestas, grupoAlumnos, cursoGrupos, getCursosDeAlumno, submitRespuesta, loadProgresoAlumno, upsertProgresoAlumno } = useStore()
     const { user } = useAuth()
+    const strategy = useMemo(() => user?.rol === 'alumno'
+        ? transferStrategy(user.id, cursoId, getCursosDeAlumno(user.id), bloques, respuestas) : '',
+        [user?.rol, user?.id, cursoId, getCursosDeAlumno, cursos, grupoAlumnos, cursoGrupos, bloques, respuestas])
     const [saving, setSaving] = useState(false)
     const [warning, setWarning] = useState('')
     const [currentIndex, setCurrentIndex] = useState(0)
@@ -279,7 +283,8 @@ export function CursoViewer({ cursoId }: { cursoId: string }) {
             {saving && <p role="status">Guardando entrega…</p>}
             {currentBlock && context && (
                 <TutorWidget
-                    key={JSON.stringify([user?.id, cursoId, currentBlock.id])}
+                    key={JSON.stringify([user?.id, cursoId, currentBlock.id, strategy])}
+                    strategy={strategy}
                     summary={tutorSummary(memory)}
                     blockContent={context}
                     courseTitle={curso.titulo}

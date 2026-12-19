@@ -59,7 +59,23 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revision','state','updated','author'])));
       allow delete: if false;
     }
+    // The private origin is frozen when administration copies an approved resource.
+    match /academy_origins/{course} {
+      function validOrigin(d) {
+        let original = get(/databases/$(database)/documents/academy_knowledge/$(d.resource)).data;
+        let draft = getAfter(/databases/$(database)/documents/cursos/$(course)).data;
+        return d.keys().hasOnly(['resource','revision']) && original.state == 'approved'
+          && original.revision == d.revision && d.revision is int
+          && draft.maestro_id == request.auth.uid && draft.publicado == false;
+      }
+      allow read: if isAdmin();
+      allow create: if isAdmin() && !exists(/databases/$(database)/documents/cursos/$(course))
+        && request.resource.data.resource is string && !request.resource.data.resource.matches('.*[/].*')
+        && validOrigin(request.resource.data);
+      allow update, delete: if false;
+    }
     // Only the server records reviews, decisions, projects and publication events.
+    match /academy_transfer/{path=**} { allow read, write: if false; }
     match /academy_reviews/{path=**} { allow read: if isAdmin(); allow write: if false; }
     match /academy_projects/{id} { allow read: if isAdmin(); allow write: if false; }
     match /academy_publications/{id} { allow read: if isAdmin(); allow write: if false; }
