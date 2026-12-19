@@ -37,15 +37,14 @@ function field(v: unknown, limit: number) {
 }
 const normalize = (name: string) => name.trim().replace(/\s+/g, ' ').normalize('NFC').toLocaleLowerCase('es')
 type Data = Record<string, any>
-export type EvidenceStore = {
+export type EvidenceStore<T = FileRow> = {
   read(path: string): Promise<Data | undefined>
   list(path: string, groupFilter?: string): Promise<{ id: string; data: Data }[]>
-  write(path: string, row: FileRow): void
+  write(path: string, row: T): void
 }
 
-// Only the server supplies identity and time. One file per group, course, skill and student.
-// Version is monotonic even after withdrawal, so a stale tab cannot review a replacement.
-export async function evidenceRequest(body: Record<string, unknown>, actor: Actor, store: EvidenceStore, now: string): Promise<FileRow[]> {
+type Reader = Pick<EvidenceStore, 'read' | 'list'>
+export async function authorizeScope(body: Record<string, unknown>, actor: Actor, store: Reader) {
   const course = id(body.course), group = id(body.group), block = id(body.block)
   const skill = normalize(field(body.skill, 80))
   const uid = id(actor.uid)
@@ -61,15 +60,25 @@ export async function evidenceRequest(body: Record<string, unknown>, actor: Acto
   if (quiz?.curso_id !== course || quiz.tipo !== 'cuestionario' || !Array.isArray(questions) ||
     !questions.some(q => q?.tipo === 'opcion_multiple' && typeof q.competencia === 'string' && normalize(q.competencia) === skill)) deny()
 
-  const path = 'academy_transfer/' + group + '/courses/' + course + '/skills/s-' + encodeURIComponent(skill) + '/students'
-  if (body.action === 'list' && !pupil) {
-    const roster = await store.list('grupo_alumnos', group)
-    const active = new Set(roster.filter(m => m.data.grupo_id === group &&
-      m.id === group + '_' + m.data.alumno_id).map(m => m.data.alumno_id))
-    const rows = await store.list(path)
-    return rows.filter(r => active.has(r.id) && r.data.student === r.id && r.data.attempts.length)
-      .map(r => r.data as FileRow)
-  }
+  const base = 'academy_transfer/' + group + '/courses/' + course + '/skills/s-' + encodeURIComponent(skill)
+  return { base, course, group, uid, pupil }
+}
+
+export async function activeFiles(store: Reader, group: string, path: string) {
+  const roster = await store.list('grupo_alumnos', group)
+  const active = new Set(roster.filter(m => m.data.grupo_id === group &&
+    m.id === group + '_' + m.data.alumno_id).map(m => m.data.alumno_id))
+  const files = (await store.list(path)).filter(r => active.has(r.id) && r.data.student === r.id && r.data.attempts.length)
+    .map(r => r.data as FileRow)
+  return { files, enrolled: active.size }
+}
+
+// Only the server supplies identity and time. One file per group, course, skill and student.
+// Version is monotonic even after withdrawal, so a stale tab cannot review a replacement.
+export async function evidenceRequest(body: Record<string, unknown>, actor: Actor, store: EvidenceStore, now: string): Promise<FileRow[]> {
+  const { base, course, group, uid, pupil } = await authorizeScope(body, actor, store)
+  const path = base + '/students'
+  if (body.action === 'list' && !pupil) return (await activeFiles(store, group, path)).files
   if (pupil) {
     if (body.student !== undefined || (body.action !== 'list' && body.action !== 'submit' && body.action !== 'withdraw')) deny()
   } else if (body.action !== 'review') deny()

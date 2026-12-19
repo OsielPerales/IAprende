@@ -9,11 +9,11 @@ if (process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8085' ||
 const a=getAuth(initializeApp({apiKey:'demo-only',projectId:'demo-iaprende'}))
 connectAuthEmulator(a, 'http://'+process.env.FIREBASE_AUTH_EMULATOR_HOST,{disableWarnings:true})
 const tokens={}
-for(const uid of ['student','teacher','other']){
+for(const uid of ['student','teacher','other','admin']){
  const email=uid+'@example.test'
  const password='demo-only-abcdefg'
  await auth.createUser({uid,email,password})
- await db.doc('usuarios/'+uid).set({rol:uid==='student'?'alumno':'maestro'})
+ await db.doc('usuarios/'+uid).set({rol:uid==='admin'?'admin':uid==='student'?'alumno':'maestro'})
  tokens[uid]=await (await signInWithEmailAndPassword(a,email,password)).user.getIdToken()
 }
 for(const [path,data] of Object.entries({
@@ -39,4 +39,18 @@ const final=await call('student',{action:'list'})
 assert.equal(final.data[0].attempts[0].review.feedback,'Bien')
 assert.equal((await db.collection('respuestas').get()).size,0)
 console.log('PASS: Auth + Firestore + compiled HTTP handler. One successful write, one conflict, unauthorized teacher denied, review and student readback, gradebook untouched.')
+const measurement={action:'impactSave',version:0,input:{
+ process:'Orden',minimum:20,comparable:true,
+ before:{start:'2025-01-01',end:'2025-01-10',source:'A',orders:40,minutes:400,errors:2,rework:1},
+ after:{start:'2025-02-01',end:'2025-02-10',source:'B',orders:60,minutes:480,errors:3,rework:6}
+}}
+assert.equal((await call('teacher',measurement)).code,403)
+assert.equal((await call('student',{action:'impactRead'})).code,403)
+const competing=await Promise.all([call('admin',measurement),call('admin',measurement)])
+assert.deepEqual(competing.map(x=>x.code).sort(),[200,409])
+const saved=await call('admin',{action:'impactRead'})
+assert.equal(saved.data.history.length,1)
+assert.equal(saved.data.history[0].cohort.validated,1)
+assert.doesNotMatch(JSON.stringify(saved.data),/student|Conteo|Bien/)
+console.log('PASS: admin-only impact snapshot, race, aggregate readback and exclusion of personal evidence.')
 process.exit(0)

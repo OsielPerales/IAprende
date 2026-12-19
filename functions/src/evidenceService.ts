@@ -1,10 +1,11 @@
 import { db } from './firebaseAdmin.js'
-import { EvidenceError, evidenceRequest } from './evidence.js'
+import { EvidenceError } from './evidence.js'
+import { academyRequest } from './impact.js'
 import { protectedPost, HttpError } from './security/http.js'
 
 export const handleEvidence = protectedPost(async (body, actor) => {
   try {
-    return await db.runTransaction(tx => evidenceRequest(body, actor, {
+    return await db.runTransaction(tx => academyRequest(body, actor, {
       async read(path) { return (await tx.get(db.doc(path))).data() },
       async list(path, group) {
         const ref = db.collection(path)

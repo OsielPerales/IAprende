@@ -134,11 +134,11 @@ export async function runTransaction(_db: unknown, work: (tx: any) => Promise<an
 
 // The review bundle uses fictitious accounts and the same access checks as the endpoint.
 export async function reviewEvidence(body: Record<string, unknown>) {
-  const { evidenceRequest } = await import('../../functions/src/evidence')
+  const { academyRequest } = await import('../../functions/src/impact')
   const uid = authInstance.currentUser?.uid
   const profile = documents['usuarios/' + uid]
   if (!profile) throw Error('Selecciona una cuenta de ejemplo.')
-  return evidenceRequest(body, { uid, role: profile.rol }, {
+  return academyRequest(body, { uid, role: profile.rol }, {
     async read(path) { return documents[path] && clone(documents[path]) },
     async list(path, group) {
       const ref = collection(null, path)

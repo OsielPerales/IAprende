@@ -50,6 +50,7 @@ let server, browser
     }
   }
   await require('./smoke-workspace.cjs')(page, base, controls, results)
+  await require('./smoke-impact.cjs')(page, base, controls, results)
   await page.goto(base + '/admin/curso/c-ia-estrategica/editar', { waitUntil: 'networkidle' })
   await page.locator('summary').filter({ hasText: 'Diseño y seguimiento' }).click()
   await page.getByLabel('Necesidad de Desarrollos Elaborados').fill('Reducir tareas repetitivas')

@@ -73,3 +73,10 @@ export function groupSkills(course: string, roster: string[], blocks: Bloque[], 
     }
     return [...totals.values()].sort((a,b) => b.support - a.support)
 }
+
+export function skillBlock(course: string, blocks: Bloque[], name: string) {
+    return blocks.find(b => b.curso_id === course && b.tipo === 'cuestionario' &&
+        Array.isArray(b.contenido.preguntas) && b.contenido.preguntas.some(q =>
+            q?.tipo === 'opcion_multiple' && typeof q.competencia === 'string' &&
+            q.competencia.trim().replace(/\s+/g, ' ') === name))?.id
+}

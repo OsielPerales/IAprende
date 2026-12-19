@@ -1,3 +1,4 @@
+import { ImpactPanel } from './ImpactPanel'
 import { reviewQueue, statusLabels } from '../lib/reviewQueue'
 import { WorkspaceGuide } from './WorkspaceGuide'
 import { Plus, ChevronRight } from 'lucide-react'
@@ -124,11 +125,12 @@ export function AcademyInbox() {
     {!incomplete && !ready && <p role="status">Consultando informes…</p>}
     {ready && <>
     <div className="flex flex-wrap gap-1 rounded-xl bg-cobalt/5 p-1" role="group" aria-label="Vistas de necesidades">
-      {Object.entries({ Revisiones: reviews.length, Cartera: measured.length, Propuestas: projects.length }).map(([label,count]) =>
-        <button key={label} data-guide={label === 'Revisiones' ? 'review-list' : label === 'Cartera' ? 'review-portfolio' : 'review-projects'} aria-pressed={view === label} onClick={() => choose(label)}
+      {Object.entries({ Revisiones: reviews.length, Cartera: measured.length, Propuestas: projects.length, Impacto: null }).map(([label,count]) =>
+        <button key={label} data-guide={label === 'Impacto' ? 'review-impact' : label === 'Revisiones' ? 'review-list' : label === 'Cartera' ? 'review-portfolio' : 'review-projects'} aria-pressed={view === label} onClick={() => choose(label)}
           className={'min-h-11 flex-1 rounded-lg px-2 text-sm ' + (view === label ? 'bg-white shadow-sm font-medium text-cobalt' : 'text-graphite/75')}>
-          {label} <span className="text-xs">{count}</span></button>)}
+          {label} {count !== null && <span className="text-xs">{count}</span>}</button>)}
     </div>
+    {view === 'Impacto' && <ImpactPanel />}
     {view === 'Revisiones' && <div className="space-y-3">
       {!reviews.length && <div className="bg-white p-6 rounded-xl text-sm">Aún no hay revisiones. Registra una necesidad o abre <Link className="text-cobalt underline" to="/admin/cursos">Cursos</Link> para revisar uno existente.</div>}
       {reviews.length > 0 && <div className="rounded-2xl bg-white p-4 space-y-3 border border-graphite/10">

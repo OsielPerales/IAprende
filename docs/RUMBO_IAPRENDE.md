@@ -4,6 +4,8 @@
 
 [Expediente de aplicación y revisión docente](EXPEDIENTE_APLICACION.md)
 
+[Impacto en el trabajo y piloto de medición](IMPACTO.md)
+
 ## Objetivo general
 
 Convertir una dificultad de trabajo en conocimiento que el equipo pueda consultar, practicar y comprobar. Cuando aprender sea insuficiente, aprovechar la misma evidencia para diseñar un proyecto de desarrollo o estudiar una automatización.
@@ -51,7 +53,7 @@ Este es el recorrido previsto. Hoy se puede empezar por una necesidad o por un r
 | 1. Orientación por perfil | Guía local con búsqueda y señalamiento de controles en el panel general | Validar con usuarios que una persona nueva pueda registrar una necesidad, preparar una clase o retomar un curso desde su teléfono sin intervención del equipo técnico. Registrar dónde pide ayuda. |
 | 2. Biblioteca y trazabilidad | Fichas privadas, TXT y Markdown, revisión y copia a un curso nuevo | Vincular recurso y versión al borrador de una necesidad. Importar PDF, Word e imágenes con vista previa, referencia a la fuente, consentimiento antes de enviar datos y corrección humana. Comprobar que una revisión posterior no modifique cursos ya publicados. |
 | 3. Centro de proyectos | Cartera, propuestas descargables y decisión por versión | Convertir una propuesta en un piloto con responsable, plazo, estado y criterio de cierre. Un reintento debe conservar un solo proyecto y su historial. |
-| 4. Seguimiento ejecutivo | Prioridades, estado de revisión, meta, promedio, muestra y estrategia | Comparar periodos y separar oportunidades estimadas de mejoras observadas. Permitir abrir cada cifra y revisar su fuente. Excluir casos fallidos y evitar contar dos veces un proceso. |
+| 4. Seguimiento ejecutivo | Comparación manual por periodo, fuentes, calidad, historial y evidencias agregadas del grupo | Vincular el piloto a una fuente operativa con lectura autorizada. Identificar pedidos únicos y excluir cancelaciones antes de consolidar cifras entre cursos. |
 | 5. Práctica y transferencia | Práctica autónoma, aviso local, evidencia voluntaria, rúbrica docente e historial por grupo | Verificar en DEV la entrega desde varios dispositivos y contrastar con el desempeño observado en el puesto. |
 
 La orientación y los permisos se prueban en cada entrega. Cada pantalla comienza con una tarea principal y una explicación corta. Las opciones avanzadas se despliegan cuando hacen falta. El botón Guía orienta sin consumir cuota. El tutor y la generación utilizan el proveedor de IA configurado según sus capacidades. Las decisiones de publicar, compartir información o iniciar un piloto corresponden a personas autorizadas.

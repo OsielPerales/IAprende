@@ -2,19 +2,12 @@ import { EvidencePanel } from './EvidencePanel'
 import { reminderKey } from '../lib/practiceCase'
 import { TransferPractice } from './TransferPractice'
 import { useState } from 'react'
-import { groupSkills, level, skillsFor, type Exercise } from '../lib/competencies'
+import { groupSkills, skillBlock, level, skillsFor, type Exercise } from '../lib/competencies'
 import type { Bloque, CuestionarioRespuesta } from '../types'
 
 type Evidence = { course: string; blocks: Bloque[]; entries: CuestionarioRespuesta[] }
 
 type Name = { id: string; name: string }
-function skillBlock(course: string, blocks: Bloque[], name: string) {
-    return blocks.find(b => b.curso_id === course && b.tipo === 'cuestionario' &&
-        Array.isArray(b.contenido.preguntas) && b.contenido.preguntas.some(q =>
-            q?.tipo === 'opcion_multiple' && typeof q.competencia === 'string' &&
-            q.competencia.trim().replace(/\s+/g, ' ') === name))?.id
-}
-
 function Practice({ exercise }: { exercise: Exercise }) {
     const [answer, choose] = useState<number>()
     const correct = answer === exercise.correct
