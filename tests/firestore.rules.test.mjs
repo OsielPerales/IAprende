@@ -234,6 +234,9 @@ test('knowledge stays private and revisions separate approval from changes', asy
 
 test('transfer files are server-only, including for staff', async () => {
   for (const uid of ['a','t','admin']) {
+    const journal = doc(user(uid), 'academy_transfer/a/memory/journal')
+    await assertFails(setDoc(journal, { version: 1, events: [] }))
+    await assertFails(getDoc(journal))
     const impact = doc(user(uid), 'academy_transfer/g/courses/c/skills/s-example/measurements/1')
     await assertFails(setDoc(impact, { version: 1 }))
     await assertFails(getDoc(impact))

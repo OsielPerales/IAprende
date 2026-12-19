@@ -205,6 +205,7 @@ let server, browser
   if (await page.getByText('¿Cómo aplico el tema?').count()) failures.push('No se reinició el chat')
   await page.getByLabel('Cerrar tutor').click()
   results.push('Alumno: avance, reanudación del primer bloque pendiente y control de memoria del tutor')
+  await require('./smoke-route.cjs')(page, base, controls, results)
   if (process.env.REVIEW_SCREENSHOT) await page.screenshot({ path: process.env.REVIEW_SCREENSHOT, fullPage: true })
   if (external.length) failures.push('La revisión intentó contactar un backend real: ' + external.join(', '))
   console.log(JSON.stringify({ viewport: '390x844', results, realBackendRequests: external.length, failures }, null, 2))

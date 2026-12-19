@@ -1,3 +1,5 @@
+import type { Scope } from '../../functions/src/evidence'
+import { SaveReflection } from './LearningRoute'
 import { useEffect, useId, useRef, useState } from 'react'
 import { generatePracticeCase, isDemoAI } from '../lib/ai'
 import { delayMs, readDue, saveDue, workshopCase, type PracticeCase } from '../lib/practiceCase'
@@ -70,7 +72,7 @@ function Decision({ activity, teacher, onFinish }: {
     </>
 }
 
-export function TransferPractice({ skill, storageKey }: { skill: string; storageKey?: string }) {
+export function TransferPractice({ skill, storageKey, scope, focus, followUp }: { skill: string; storageKey?: string; scope?: Scope; focus?: boolean; followUp?: boolean }) {
     const teacher = !storageKey
     const [due, setDue] = useState(() => storageKey ? readDue(storageKey) : null)
     const [delayed, setDelayed] = useState(() => !!due && due <= Date.now())
@@ -80,7 +82,7 @@ export function TransferPractice({ skill, storageKey }: { skill: string; storage
     const [finished, finish] = useState(false)
     const controller = useRef<AbortController | null>(null)
     useEffect(() => () => controller.current?.abort(), [])
-    const local = workshopCase(skill, delayed)
+    const local = workshopCase(skill, delayed || !!followUp)
 
     async function generate() {
         if (controller.current) return
@@ -90,7 +92,7 @@ export function TransferPractice({ skill, storageKey }: { skill: string; storage
         fail('')
         const timer = setTimeout(() => request.abort(), 30000)
         try {
-            const data = await generatePracticeCase(skill, delayed, request.signal)
+            const data = await generatePracticeCase(skill, delayed || !!followUp, request.signal)
             if (!request.signal.aborted) start({ source: 'ai', activity: data })
             else fail('La solicitud tardó demasiado. Puedes practicar sin IA.')
         } catch {
@@ -112,7 +114,7 @@ export function TransferPractice({ skill, storageKey }: { skill: string; storage
         setDelayed(false)
     }
 
-    return <details className="transfer-practice" open={delayed || undefined}>
+    return <details className="transfer-practice" open={focus || delayed || undefined}>
         <summary>{teacher ? 'Preparar una práctica de grupo' : delayed ? 'Repaso de 72 h disponible' : 'Resolver otro caso sin pistas'}</summary>
         <div className="transfer-body">
             <p>{teacher ? 'Revisa el caso antes de usarlo. El grupo no recibe nada automáticamente.' :
@@ -128,6 +130,7 @@ export function TransferPractice({ skill, storageKey }: { skill: string; storage
             </> : <>
                 <div className="transfer-label">{mode.source === 'local' ? (mode.activity ? 'Caso del taller' : 'Práctica abierta') : 'Borrador de IA · Comprueba los datos y la solución'}</div>
                 <Decision activity={mode.activity} teacher={teacher} onFinish={() => finish(true)} />
+                {finished && scope && <SaveReflection scope={scope}/>}
                 {(teacher || finished || mode.source === 'ai') && <button type="button" onClick={() => { start(undefined); finish(false) }}>{!teacher && !finished ? 'Descartar caso y texto' : 'Volver a elegir práctica'}</button>}
             </>}
             {storageKey && (due || finished) && <div className="transfer-reminder">

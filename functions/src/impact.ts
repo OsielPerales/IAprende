@@ -1,3 +1,4 @@
+import { journalRequest, type Journal } from './learningPath.js'
 import { activeFiles, authorizeScope, criteria, evidenceRequest, EvidenceError, progress,
   type Actor, type EvidenceStore, type FileRow } from './evidence.js'
 
@@ -66,7 +67,9 @@ export function analyze(input: Comparison, cohort: Cohort) {
 
 // Store snapshots alongside the private skill records. No client-supplied evidence or rates.
 export async function academyRequest(body: Record<string, unknown>, actor: Actor,
-  store: EvidenceStore<FileRow | Measurement>, now: string): Promise<FileRow[] | ImpactData> {
+  store: EvidenceStore<FileRow | Measurement | Journal>, now: string): Promise<FileRow[] | ImpactData | Journal> {
+  if (body.action === 'journalRead' || body.action === 'journalAdd' || body.action === 'journalClear')
+    return journalRequest(body, actor, store, now)
   if (body.action !== 'impactRead' && body.action !== 'impactSave') return evidenceRequest(body, actor, store, now)
   if (actor.role !== 'admin') throw new EvidenceError(403, 'Acceso exclusivo de administración.')
   const { group, base } = await authorizeScope(body, actor, store)

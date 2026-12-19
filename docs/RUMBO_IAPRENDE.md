@@ -6,6 +6,8 @@
 
 [Impacto en el trabajo y piloto de medición](IMPACTO.md)
 
+[Ruta personal entre cursos y autoevaluación](RUTA_APRENDIZAJE.md)
+
 ## Objetivo general
 
 Convertir una dificultad de trabajo en conocimiento que el equipo pueda consultar, practicar y comprobar. Cuando aprender sea insuficiente, aprovechar la misma evidencia para diseñar un proyecto de desarrollo o estudiar una automatización.
@@ -70,7 +72,7 @@ El código incorpora evidencia voluntaria con revisión docente y correcciones. 
 
 ## Qué existe en la rama de fase 2
 
-- **Alumno.** Visor web adaptable, reanudación, entregas, notas, repaso por competencia y tutor contextual. La memoria de avance del tutor se activa voluntariamente.
+- **Alumno.** Visor web adaptable, reanudación, entregas, notas, repaso por competencia y tutor contextual. La ruta personal conecta competencias entre cursos activos. El resumen de avance y la pauta de otros cursos se activan por separado en el tutor.
 - **Docente.** Editor, impartición, grupos, revisión de notas, borradores multimedia y propuestas de ilustración. El primer director pedagógico elige una secuencia según el tema y permite cambiar de objetivo.
 - **Administración.** Necesidades, biblioteca de recursos, prioridades de revisión, propuestas, roles, actividad de IA y cuotas de solicitudes. Gemini es el proveedor inicial. Anthropic es opcional para texto. Con Anthropic se conserva la inserción manual de imágenes.
 - **Límites.** La revisión local usa datos sintéticos. Queda por comprobar el ciclo conectado en dos dispositivos, la calidad y el coste de los modelos reales y la separación por organización. La interfaz móvil es web.

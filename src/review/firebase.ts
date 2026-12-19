@@ -156,3 +156,24 @@ export async function reviewEvidence(body: Record<string, unknown>) {
     },
   }, new Date().toISOString())
 }
+
+// Opt-in second course for testing the student's route with fictitious data.
+export function addRouteExample() {
+  if (authInstance.currentUser?.uid !== 'demo-alumno-001' || documents['cursos/c-taller-ruta']) return
+  const course = 'c-taller-ruta'
+  const at = '2026-11-07T14:00:00Z'
+  documents['cursos/' + course] = { id: course, titulo: 'Control de órdenes · Ejemplo',
+    descripcion: 'Microcurso de demostración con una respuesta ficticia para practicar la verificación.',
+    maestro_id: 'demo-maestro-001', publicado: true, created_at: at }
+  documents['curso_grupos/' + course + '_grupo-ejemplo'] = { curso_id: course, grupo_id: 'grupo-ejemplo', fecha_asignacion: at }
+  documents['bloques/ruta-intro'] = { curso_id: course, orden: 1, tipo: 'texto', created_at: at,
+    contenido: { titulo: 'Antes de confirmar una orden', html: '<p>Compara el resumen con la última versión autorizada. Si difieren, registra la discrepancia y solicita confirmación al responsable.</p>' } }
+  documents['bloques/ruta-quiz'] = { curso_id: course, orden: 2, tipo: 'cuestionario', created_at: at,
+    contenido: { titulo: 'Fuentes de una orden', preguntas: [{ id: 'revision', tipo: 'opcion_multiple',
+      competencia: 'Verificación de resultados', texto: 'El resumen indica 12 piezas y la última orden autorizada indica 10. ¿Qué haces?',
+      opciones: ['Lanzar las 12 del resumen.', 'Señalar la diferencia y confirmar la cantidad antes de producir.'],
+      correcta: 1, puntos: 100, pista: 'Identifica la fuente autorizada y verifica la discrepancia.' }] } }
+  documents['respuestas/ruta-demo'] = { alumno_id: 'demo-alumno-001', bloque_id: 'ruta-quiz', respuestas: { revision: 0 },
+    calificacion: null, enviado_at: at }
+  save()
+}

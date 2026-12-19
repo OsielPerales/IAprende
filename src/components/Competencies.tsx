@@ -1,7 +1,7 @@
 import { EvidencePanel } from './EvidencePanel'
 import { reminderKey } from '../lib/practiceCase'
 import { TransferPractice } from './TransferPractice'
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { groupSkills, skillBlock, level, skillsFor, type Exercise } from '../lib/competencies'
 import type { Bloque, CuestionarioRespuesta } from '../types'
 
@@ -22,23 +22,33 @@ function Practice({ exercise }: { exercise: Exercise }) {
     </fieldset>
 }
 
-export function StudentSkills({ student, course, blocks, entries, expand, groups }: Evidence & { student: string; expand?: boolean; groups: Name[] }) {
+export function StudentSkills({ student, course, blocks, entries, expand, groups, target, followUp }: Evidence & { target?: string; followUp?: boolean; student: string; expand?: boolean; groups: Name[] }) {
     const skills = skillsFor(course, student, blocks, entries)
+    const focus = useRef<HTMLDivElement>(null)
+    const selected = skills.find(s => s.name === target && s.answered > 0)
+    useEffect(() => {
+        if (selected && focus.current) {
+            focus.current.focus({ preventScroll: true })
+            focus.current.scrollIntoView({ block: 'start' })
+        }
+    }, [course, selected?.name])
     if (!skills.length) return null
     return <section aria-label="Competencias del curso" className="p-4 sm:p-5 bg-cream/60 space-y-3 text-sm">
         <h3 className="font-serif text-lg">Competencias del curso</h3>
         <p className="text-graphite/70">El objetivo requiere al menos dos preguntas y todas correctas. El repaso es libre y no cambia tu nota.</p>
-        {skills.map(s => <div key={s.name} className="bg-white rounded-xl p-4 border border-graphite/10 break-words">
+        {skills.map(s => <div key={s.name} ref={s === selected ? focus : null} tabIndex={s === selected ? -1 : undefined} className="scroll-mt-24 bg-white rounded-xl p-4 border border-graphite/10 break-words">
             <div className="flex flex-wrap gap-2 items-center justify-between">
                 <strong>{s.name}</strong>
                 <span className={s.review.length ? 'text-orange-800' : 'text-cobalt'}>{level(s)}</span>
             </div>
             <p className="mt-1">{s.hits} aciertos de {s.answered} respuestas · {s.total} preguntas</p>
-            {s.review.length > 0 && <details open={expand && s === skills[0]} className="mt-2">
+            {s.review.length > 0 && <details open={expand && !selected && s === skills[0]} className="mt-2">
                 <summary className="cursor-pointer py-2 font-medium text-cobalt">Practicar {s.name}</summary>
                 {s.review.map(q => <Practice exercise={q} key={q.key} />)}
             </details>}
             {s.answered > 0 && <TransferPractice key={reminderKey(student, course, s.name)}
+                scope={groups.length ? { course, group: groups[0].id, skill: s.name, block: skillBlock(course, blocks, s.name)! } : undefined}
+                focus={s === selected} followUp={s === selected && followUp}
                 skill={s.name} storageKey={reminderKey(student, course, s.name)} />}
             <EvidencePanel course={course} groups={groups} block={skillBlock(course, blocks, s.name)!} skill={s.name} />
         </div>)}

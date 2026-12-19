@@ -9,11 +9,11 @@ if (process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8085' ||
 const a=getAuth(initializeApp({apiKey:'demo-only',projectId:'demo-iaprende'}))
 connectAuthEmulator(a, 'http://'+process.env.FIREBASE_AUTH_EMULATOR_HOST,{disableWarnings:true})
 const tokens={}
-for(const uid of ['student','teacher','other','admin']){
+for(const uid of ['student','teacher','other','admin','peer']){
  const email=uid+'@example.test'
  const password='demo-only-abcdefg'
  await auth.createUser({uid,email,password})
- await db.doc('usuarios/'+uid).set({rol:uid==='admin'?'admin':uid==='student'?'alumno':'maestro'})
+ await db.doc('usuarios/'+uid).set({rol:uid==='admin'?'admin':['student','peer'].includes(uid)?'alumno':'maestro'})
  tokens[uid]=await (await signInWithEmailAndPassword(a,email,password)).user.getIdToken()
 }
 for(const [path,data] of Object.entries({
@@ -53,4 +53,18 @@ assert.equal(saved.data.history.length,1)
 assert.equal(saved.data.history[0].cohort.validated,1)
 assert.doesNotMatch(JSON.stringify(saved.data),/student|Conteo|Bien/)
 console.log('PASS: admin-only impact snapshot, race, aggregate readback and exclusion of personal evidence.')
+const add={action:'journalAdd',version:0,result:'guided',reason:'private'}
+for(const uid of ['teacher','admin']) assert.equal((await call(uid,{action:'journalRead'})).code,403)
+assert.equal((await call('peer',add)).code,403)
+const race=await Promise.all([call('student',add),call('student',add)])
+assert.deepEqual(race.map(x=>x.code).sort(),[200,409])
+assert.equal((await call('peer',{action:'journalRead'})).data.events.length,0)
+const read=await call('student',{action:'journalRead'})
+assert.equal(read.data.events.length,1)
+assert.doesNotMatch(JSON.stringify(read.data),/private|reason|student/)
+assert.equal((await call('student',{action:'journalClear',version:1})).code,200)
+assert.equal((await call('student',{...add,version:1})).code,409)
+assert.deepEqual((await call('student',{action:'journalRead'})).data,{version:2,events:[]})
+assert.equal((await call('student',{action:'list'})).data[0].attempts.length,1)
+console.log('PASS: private learning path, enrollment, isolated accounts, concurrent save, clear and stale write protection.')
 process.exit(0)

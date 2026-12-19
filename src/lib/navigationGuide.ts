@@ -11,6 +11,8 @@ export type GuideTopic = {
 const study: GuideTopic[] = [
   { page: '', title: 'Retomar mi aprendizaje', terms: 'avance continuar empezar progreso reanudar',
     steps: ['Busca la tarjeta de tu curso en Inicio.', 'Pulsa Empezar o Continuar para ir al primer bloque pendiente.'] },
+  { page: '', title: 'Seguir mi ruta de aprendizaje', target: 'learning-route', terms: 'competencias repaso memoria autoevaluaciones borrar',
+    steps: ['En Inicio, revisa qué competencia conviene practicar y abre tu recorrido.', 'Pulsa Practicar ahora o Hacer el repaso. Al terminar puedes registrar si necesitaste ayuda.'] },
   { page: '/grupos', title: 'Solicitar acceso a un grupo', terms: 'inscripción entrar unirme',
     steps: ['Busca tu grupo y pulsa Solicitar ingreso.', 'Espera la aprobación. Si ya enviaste la solicitud, revisa aquí su estado.'] },
   { page: '/cursos', title: 'Encontrar mis cursos',

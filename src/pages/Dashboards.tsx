@@ -1,3 +1,4 @@
+import { LearningRoute } from '../components/LearningRoute'
 import { CourseMemory } from '../components/CourseMemory'
 import { courseMemory } from '../lib/learningMemory'
 import { AIUsage } from '../components/AIUsage'
@@ -65,6 +66,8 @@ export function AlumnoDashboard() {
                     </Link>
                 </div>
             )}
+
+            <LearningRoute key={user.id} student={user.id} courses={misCursos} blocks={bloques} entries={misRespuestas} />
 
             {/* SP4: Knowledge Gap Card */}
             <KnowledgeGapCard

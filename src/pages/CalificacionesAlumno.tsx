@@ -109,6 +109,8 @@ export function CalificacionesAlumno() {
                     {user && <StudentSkills key={user.id} student={user.id}
                         groups={getGruposDeAlumno(user.id).filter(g => cursoGrupos.some(cg =>
                             cg.curso_id === curso.id && cg.grupo_id === g.id)).map(g => ({ id: g.id, name: g.nombre }))}
+                        target={curso.id === review ? params.get('competencia') ?? undefined : undefined}
+                        followUp={curso.id === review && params.has('seguimiento')}
                         expand={curso.id === review && !params.has('seguimiento')} course={curso.id} blocks={bloques} entries={respuestas} />}
                     {/* Quiz rows */}
                     {quizData.length === 0 ? (
