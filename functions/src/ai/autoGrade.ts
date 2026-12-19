@@ -7,6 +7,8 @@
  */
 import { db } from '../firebaseAdmin.js'
 import { runAI } from './orchestrator.js'
+import { versionContent } from '../courseVersionService.js'
+import { HttpError } from '../security/http.js'
 
 export interface AutoGradeResult {
   score: number
@@ -19,12 +21,18 @@ export async function autoGradeRespuesta(
   respuestaId: string,
   rubric?: string
 ): Promise<AutoGradeResult> {
-  const respDoc = await db.collection('respuestas').doc(respuestaId).get()
-  if (!respDoc.exists) throw new Error(`Respuesta ${respuestaId} no encontrada`)
-
-  const respuesta = respDoc.data()!
-  const bloqueDoc = await db.collection('bloques').doc(respuesta.bloque_id).get()
-  const preguntas = ((bloqueDoc.data()?.contenido as Record<string, unknown>)?.preguntas as any[]) ?? []
+  const { respuesta, preguntas } = await db.runTransaction(async tx => {
+    const respDoc = await tx.get(db.collection('respuestas').doc(respuestaId))
+    const respuesta = respDoc.data()
+    if (!respuesta) throw new HttpError(404,'Respuesta no disponible.')
+    if (typeof respuesta.curso_id !== 'string' || typeof respuesta.version_hash !== 'string')
+      throw new HttpError(409,'Entrega histórica sin versión verificable. Requiere revisión humana.')
+    const version = await versionContent(tx,respuesta.curso_id)
+    const block = version.content.bloques.find(b=>b.id===respuesta.bloque_id && b.tipo==='cuestionario')
+    if (!version.manifest.exists || version.hash!==respuesta.version_hash || !block)
+      throw new HttpError(409,'La evaluación no corresponde a una versión verificable.')
+    return { respuesta, preguntas:(block.contenido.preguntas as any[]) ?? [] }
+  })
 
   if (preguntas.some(p => !Number.isFinite(p.puntos ?? 0) || p.puntos < 0)) throw new Error('Puntos inválidos')
   const openItems = preguntas

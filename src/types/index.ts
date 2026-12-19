@@ -32,6 +32,12 @@ export interface Curso {
     descripcion: string
     maestro_id: string
     publicado: boolean
+    familia_id?: string
+    numero_version?: number
+    version_hash?: string
+    base_version?: string
+    origen_version?: string
+    version_discarded?: boolean
     objetivo_pedagogico?: string
     diseno?: import('../../functions/src/ai/director').Design
     portada_url?: string
@@ -97,6 +103,9 @@ export interface CuestionarioRespuesta {
     respuestas: Record<string, unknown>
     calificacion: number | null
     grupo_revision?: string
+    curso_id?: string
+    version_hash?: string
+    grupo_id_entrega?: string
     feedback_maestro?: string
     enviado_at: string
 }
@@ -143,5 +152,8 @@ export interface Notificacion {
     titulo: string
     cuerpo: string
     leida: boolean
+    cursoId?: string
+    version?: number
+    politica?: 'recommended' | 'required'
     created_at: string
 }

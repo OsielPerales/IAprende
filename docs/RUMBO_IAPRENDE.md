@@ -112,7 +112,11 @@ Primero se establece la línea base. Los objetivos numéricos de mejora se fijar
 
 1. Ejecutar el recorrido de inscripción y entrega en un entorno de pruebas conectado, con dos cuentas y dos dispositivos.
 2. Revisar los cuatro borradores con Gemini real, incluyendo una imagen aceptada y otra descartada. Medir coste y latencia. Verificar el proveedor alternativo sin llamadas implícitas a Gemini.
-3. Verificar en el piloto el auditor, la bandeja de decisiones y los cambios de estrategia. Separar la edición de la versión publicada y permitir restaurarla.
+3. Verificar en el piloto el auditor, la bandeja de decisiones y los cambios de estrategia. Validar el versionado integrado en un piloto separado; conservar las evaluaciones y permitir restauración por nueva publicación.
 4. Elegir una competencia del piloto, diseñar su ejercicio de repaso y acordar una rúbrica para la tarea diferida.
 
 Referencias del proyecto · [Fase 2](FASE_2.md) · [Permisos](SEGURIDAD.md) · [Proveedores](PROVEEDORES_IA.md)
+
+## Entrega integrada: publicación y actualización por versión
+
+Ver [VERSIONES_CURSOS.md](VERSIONES_CURSOS.md). Las publicaciones nuevas conservan ID físico, huella y bloques; los borradores viven por separado. Las evaluaciones nuevas fijan el instrumento y la inscripción. El auditor excluye entregas históricas sin huella verificable. La restauración crea una nueva versión; administración o el titular aprueban la publicación y el aviso a alumnos. La revisión de código se valida con datos sintéticos; el piloto conectado, inventario de medios, migración y autorización de despliegue continúan pendientes.

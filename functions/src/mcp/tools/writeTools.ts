@@ -102,18 +102,16 @@ export async function handleWriteTool(
         tipo: string
         contenido: Record<string, unknown>
       }
-      // Determine next order number
-      const existingSnap = await db.collection('bloques').where('curso_id', '==', curso_id).count().get()
-      const orden = existingSnap.data().count + 1
-
-      const ref = await db.collection('bloques').add({
-        curso_id,
-        tipo,
-        contenido,
-        orden,
-        created_at: new Date().toISOString(),
+      return db.runTransaction(async tx => {
+        const course = await tx.get(db.collection('cursos').doc(curso_id))
+        if (!course.exists || course.get('publicado') !== false || course.get('version_discarded') === true)
+          throw Error('Solo se pueden editar borradores activos.')
+        const existing = await tx.get(db.collection('bloques').where('curso_id','==',curso_id))
+        const orden = Math.max(0,...existing.docs.map(d => Number(d.get('orden')) || 0)) + 1
+        const ref = db.collection('bloques').doc()
+        tx.create(ref,{curso_id,tipo,contenido,orden,created_at:new Date().toISOString()})
+        return JSON.stringify({success:true,bloque_id:ref.id,orden})
       })
-      return JSON.stringify({ success: true, bloque_id: ref.id, orden })
     }
 
     case 'enroll_student': {

@@ -200,14 +200,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                         </div>
                         <div className="min-w-0 flex items-center gap-1 sm:gap-3">
                             <NavigationGuide key={location.pathname} role={user.rol} path={location.pathname}/>
-                            {/* SP6: Notifications bell (maestros y admins) */}
-                            {(user.rol === 'maestro' || user.rol === 'admin') && (
-                                <NotificationsPanel
-                                    notificaciones={misNotificaciones}
-                                    onMarkRead={markNotificationRead}
-                                    onMarkAllRead={() => markAllNotificationsRead(user.id)}
-                                />
-                            )}
+                            {/* Avisos de aprendizaje continuo para alumnos y personal. */}
+                            <NotificationsPanel
+                                notificaciones={misNotificaciones}
+                                onMarkRead={markNotificationRead}
+                                onMarkAllRead={() => markAllNotificationsRead(user.id)}
+                            />
                             <span className="text-xs text-graphite/70 truncate">
                                 {user.nombre} · <span className="capitalize text-orange">{user.rol}</span>
                             </span>

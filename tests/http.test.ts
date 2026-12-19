@@ -28,7 +28,7 @@ async function call(handler: any, body: unknown = {}, token?: string, method = '
   return res
 }
 const validBodies: Record<string, unknown> = {
-  academyInterviewFn: { resumen: 'Registro repetido' }, academyReviewFn: { cursoId: 'c' }, publishCourseFn: { cursoId: 'c' }, generateIllustrationFn: { prompt: 'Escena' }, aiProxy: { messages: [{ role: 'user', content: 'Ejercicio' }] }, autoGradeRespuestaFn: { respuestaId: 'r' },
+  academyInterviewFn: { resumen: 'Registro repetido' }, academyReviewFn: { cursoId: 'c' }, publishCourseFn: { cursoId: 'c' }, academyVersionsFn: { cursoId: 'c', action: 'fork' }, generateIllustrationFn: { prompt: 'Escena' }, aiProxy: { messages: [{ role: 'user', content: 'Ejercicio' }] }, autoGradeRespuestaFn: { respuestaId: 'r' },
   generateCourseFromTopicFn: { topic: 'Curso', industryContext: 'Taller' }, queryClassDataFn: { query: 'Promedio' },
   detectKnowledgeGapsFn: { alumnoId: 'u' }, getPersonalizedLearningPathFn: { alumnoId: 'u', cursoId: 'c', recentScore: 80, courseTitle: 'Curso', quizTitle: 'Quiz' },
   translateBlockFn: { bloqueId: 'b' }, evaluatePromptFn: { prompt: 'Evalúa' }, executePromptFn: { prompt: 'Redacta' }, mcpServer: { jsonrpc: '2.0', method: 'tools/list', id: 1 },
@@ -64,7 +64,7 @@ describe('HTTP identity boundary', () => {
     expect((await call(api.executePromptFn, { prompt: 'Hola' }, 'ok')).statusCode).toBe(403)
   })
   it('blocks pupil grading, course generation and platform MCP', async () => {
-    for (const name of ['academyInterviewFn', 'academyReviewFn', 'publishCourseFn', 'generateIllustrationFn', 'autoGradeRespuestaFn', 'generateCourseFromTopicFn', 'queryClassDataFn', 'mcpServer']) {
+    for (const name of ['academyInterviewFn', 'academyReviewFn', 'publishCourseFn', 'academyVersionsFn', 'generateIllustrationFn', 'autoGradeRespuestaFn', 'generateCourseFromTopicFn', 'queryClassDataFn', 'mcpServer']) {
       expect((await call((api as any)[name], validBodies[name], 'ok')).statusCode).toBe(403)
     }
     expect(mocks.autoGrade).not.toHaveBeenCalled()

@@ -60,6 +60,7 @@ async function setupClass() {
 }
 test('pupil cannot self-grade or impersonate another author', async () => {
   await setupClass()
+  await env.withSecurityRulesDisabled(async ctx=>{await setDoc(doc(ctx.firestore(),'cursos','c'),{maestro_id:'t',publicado:true});await updateDoc(doc(ctx.firestore(),'bloques','b'),{tipo:'cuestionario'})})
   const db = user('a'), base = { alumno_id: 'a', bloque_id: 'b', respuestas: {}, calificacion: null, enviado_at: '2026' }
   await assertSucceeds(setDoc(doc(db, 'respuestas', 'new'), base))
   await assertFails(setDoc(doc(db, 'respuestas', 'forged'), { ...base, calificacion: 100 }))
@@ -230,4 +231,55 @@ test('knowledge stays private and revisions separate approval from changes', asy
   await assertSucceeds(updateDoc(ref, { revision: 3, state: 'draft' }))
   await assertSucceeds(updateDoc(ref, { revision: 4, body: 'Mejora' }))
   await assertFails(deleteDoc(ref))
+})
+
+
+test('published courses and blocks are immutable; versioned submissions pin the instrument', async()=>{
+  await setupClass()
+  await env.withSecurityRulesDisabled(async ctx=>{
+    const db=ctx.firestore()
+    await setDoc(doc(db,'cursos','c'),{maestro_id:'t',publicado:true,familia_id:'c',numero_version:1,version_hash:'hash-v1'})
+    await updateDoc(doc(db,'bloques','b'),{tipo:'cuestionario',orden:1,contenido:{}})
+    await setDoc(doc(db,'cursos','draft'),{maestro_id:'t',publicado:false,familia_id:'c',base_version:'c'})
+  })
+  for(const uid of ['t','other','admin']){
+    const db=user(uid)
+    await assertFails(updateDoc(doc(db,'cursos','c'),{titulo:'alterado'}))
+    await assertFails(updateDoc(doc(db,'cursos','c'),{publicado:false}))
+    await assertFails(deleteDoc(doc(db,'cursos','c')))
+    await assertFails(updateDoc(doc(db,'bloques','b'),{curso_id:'draft'}))
+    await assertFails(deleteDoc(doc(db,'bloques','b')))
+    await assertFails(setDoc(doc(db,'bloques','new'),{curso_id:'c',tipo:'texto'}))
+    await assertFails(setDoc(doc(db,'academy_course_versions','c'),{hash:'fake'}))
+  }
+  await assertSucceeds(setDoc(doc(user('t'),'bloques','new'),{curso_id:'draft',tipo:'texto'}))
+  await assertFails(updateDoc(doc(user('other'),'bloques','new'),{tipo:'imagen'}))
+  await assertFails(updateDoc(doc(user('t'),'cursos','draft'),{base_version:'fake'}))
+  await assertFails(deleteDoc(doc(user('t'),'cursos','draft')))
+  const base={alumno_id:'a',bloque_id:'b',respuestas:{},calificacion:null,enviado_at:'2026',curso_id:'c',version_hash:'hash-v1',grupo_id_entrega:'g'}
+  const ref=doc(user('a'),'respuestas',JSON.stringify(['a','b']))
+  await assertFails(setDoc(ref,{...base,version_hash:'fake'}))
+  await assertFails(setDoc(ref,{...base,grupo_id_entrega:'fake'}))
+  await assertFails(setDoc(doc(user('a'),'respuestas','duplicate'),base))
+  await assertSucceeds(setDoc(ref,base))
+  await assertFails(updateDoc(ref,{version_hash:'fake'}))
+  await assertFails(updateDoc(doc(user('admin'),'respuestas',JSON.stringify(['a','b'])),{version_hash:'fake'}))
+})
+
+test('a batch can create course and first block, but cannot write discarded drafts or forge version fields', async()=>{
+  const t=user('t')
+  const batch=writeBatch(t)
+  batch.set(doc(t,'cursos','fresh'),{maestro_id:'t',publicado:false,titulo:'Borrador'})
+  batch.set(doc(t,'bloques','fresh'),{curso_id:'fresh',tipo:'texto',orden:1})
+  await assertSucceeds(batch.commit())
+  await assertFails(setDoc(doc(t,'cursos','fake'),{maestro_id:'t',publicado:false,familia_id:'c'}))
+  await assertFails(setDoc(doc(t,'bloques','fake'),{curso_id:'fresh',origen_bloque:'b',tipo:'texto'}))
+  await assertFails(updateDoc(doc(t,'cursos','fresh'),{maestro_id:'other'}))
+  await env.withSecurityRulesDisabled(async ctx=>{
+    await setDoc(doc(ctx.firestore(),'cursos','discarded'),{maestro_id:'t',publicado:false,familia_id:'c',version_discarded:true})
+    await setDoc(doc(ctx.firestore(),'bloques','discarded'),{curso_id:'discarded',tipo:'texto',orden:1})
+  })
+  await assertFails(updateDoc(doc(t,'bloques','discarded'),{tipo:'imagen'}))
+  await assertFails(deleteDoc(doc(t,'bloques','discarded')))
+  await assertFails(setDoc(doc(t,'curso_grupos','discarded_g'),{curso_id:'discarded',grupo_id:'g'}))
 })

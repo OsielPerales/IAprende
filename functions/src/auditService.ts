@@ -1,61 +1,40 @@
 import { cleanProcess, validProcess } from './opportunity.js'
 import type { composeCourse } from './ai/courseGenerator.js'
 import type { Design } from './ai/director.js'
-import { createHash } from 'node:crypto'
+import { digest, fingerprint } from './courseVersionCore.js'
+import { versionContent, publishVersion } from './courseVersionService.js'
 import { db } from './firebaseAdmin.js'
 import { evaluate, inspect, validBrief, type Brief } from './audit.js'
-import { HttpError, documentId, requireAdmin, requireStaff, text, type Identity } from './security/http.js'
+import { HttpError, documentId, requireAdmin, text, type Identity } from './security/http.js'
 
 type Tx = FirebaseFirestore.Transaction
 const collection = 'academy_reviews'
 const now = () => new Date().toISOString()
 
 async function readCourse(tx: Tx, id: string) {
-  const course = await tx.get(db.collection('cursos').doc(id))
-  if (!course.exists) throw new HttpError(404, 'Curso no disponible.')
-  const snapshot = await tx.get(db.collection('bloques').where('curso_id', '==', id))
-  const blocks = snapshot.docs.map(d => ({
-    id: d.id, tipo: String(d.get('tipo')), contenido: d.get('contenido'), orden: d.get('orden'),
-  })).sort((a, b) => a.orden - b.orden)
-  const title = String(course.get('titulo') ?? '')
-  const hash = createHash('sha256').update(JSON.stringify([title, course.get('descripcion')]))
-  for (const b of snapshot.docs) hash.update(b.id + ':' + b.updateTime.valueOf())
-  return { title, blocks, course, version: hash.digest('hex') }
+  const v = await versionContent(tx,id)
+  return { title:v.content.titulo, blocks:v.content.bloques, course:v.course, version:v.hash, verified:v.manifest.exists }
 }
 
-export async function publishCourse(id: string, who: Identity) {
-  requireStaff(who)
-  return db.runTransaction(async tx => {
-    const { title, blocks, course, version } = await readCourse(tx, id)
-    if (who.role !== 'admin' && who.uid !== course.get('maestro_id')) throw new HttpError(403, 'Solo el titular o administración puede publicar.')
-    const result = inspect(title, blocks)
-    if (result.blocked) throw new HttpError(409, result.findings.find(f => f.error)!.action)
-    tx.update(course.ref, { publicado: true })
-    tx.create(db.collection('academy_publications').doc(), { cursoId: id, version, actor: who.uid, at: now(), avisos: result.findings.length })
-    return { publicado: true }
-  })
+export async function publishCourse(id: string, who: Identity, request: Record<string, unknown> = {}) {
+  return publishVersion(id,who,request)
 }
 
-async function cohort(tx: Tx, id: string, examId: string) {
-  const assigned = await tx.get(db.collection('curso_grupos').where('curso_id', '==', id))
-  const enrolled = new Set<string>()
-  for (const group of assigned.docs) {
-    const members = await tx.get(db.collection('grupo_alumnos').where('grupo_id', '==', group.get('grupo_id')))
-    for (const m of members.docs) enrolled.add(m.get('alumno_id'))
-  }
-  const submissions = await tx.get(db.collection('respuestas').where('bloque_id', '==', examId))
-  return submissions.docs.filter(d => enrolled.has(d.get('alumno_id'))).map(d => ({
-    alumno_id: d.get('alumno_id'), enviado_at: d.get('enviado_at'), respuestas: d.get('respuestas'), calificacion: d.get('calificacion'),
+async function cohort(tx: Tx, id: string, examId: string, version: string) {
+  const submissions = await tx.get(db.collection('respuestas').where('bloque_id','==',examId))
+  // New responses pin the release and enrollment at submission. Legacy data is retained
+  // but is not evidence of performance against a provably identical instrument.
+  return submissions.docs.filter(d => d.get('curso_id') === id && d.get('version_hash') === version && typeof d.get('grupo_id_entrega') === 'string').map(d => ({
+    alumno_id:d.get('alumno_id'), enviado_at:d.get('enviado_at'), respuestas:d.get('respuestas'), calificacion:d.get('calificacion'),
   }))
 }
 
 async function measure(tx: Tx, id: string, brief: Brief) {
-  const { title, blocks, version } = await readCourse(tx, id)
+  const { title, blocks, version, verified } = await readCourse(tx, id)
   const { exam } = inspect(title, blocks)
-  const entries = exam ? await cohort(tx, id, exam.id) : []
+  const entries = exam && verified ? await cohort(tx, id, exam.id, version) : []
   const report = evaluate(title, blocks, brief, entries)
-  const digest = createHash('sha256').update(JSON.stringify([version, report])).digest('hex')
-  return { title, version, report, digest }
+  return { title, version, report, digest: digest([version, report]) }
 }
 
 export async function runAudit(id: string, request?: { brief: Brief; actor: string; revision: number }) {
@@ -97,10 +76,9 @@ export async function handleReview(body: Record<string, unknown>, who: Identity)
     const course = db.collection('cursos').doc()
     const ref = db.collection(collection).doc(course.id)
     const at = now()
-    const version = createHash('sha256').update(JSON.stringify([title, ''])).digest('hex')
+    const version = fingerprint({titulo:title,descripcion:'',bloques:[]})
     const report = evaluate(title, [], brief, [])
-    const digest = createHash('sha256').update(JSON.stringify([version, report])).digest('hex')
-    const record = { revision: 1, actor: who.uid, brief, report, version, digest, at, checkedAt: at }
+    const record = { revision: 1, actor: who.uid, brief, report, version, digest: digest([version,report]), at, checkedAt: at }
     const batch = db.batch()
     batch.create(course, { titulo: title, maestro_id: who.uid, descripcion: '', publicado: false, created_at: at })
     batch.create(ref, record)
@@ -163,7 +141,7 @@ export async function prepareDraft(id: string, who: Identity) {
   const ref = db.collection('cursos').doc(id)
   const query = db.collection('bloques').where('curso_id', '==', id).limit(1)
   const [course, existing, review] = await Promise.all([ref.get(), query.get(), db.collection(collection).doc(id).get()])
-  if (!course.exists || !review.exists || course.get('publicado') !== false || !existing.empty)
+  if (!course.exists || !review.exists || course.get('publicado') !== false || course.get('version_discarded') === true || !existing.empty)
     throw new HttpError(409, 'Se requiere un borrador vacío con una ficha registrada.')
   return async ({ generated, focus }: Awaited<ReturnType<typeof composeCourse>>, design: Design) =>
     db.runTransaction(async tx => {

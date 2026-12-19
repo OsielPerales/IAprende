@@ -1,7 +1,8 @@
 vi.mock('../functions/src/ai/usage.js', () => ({ recordUsage: vi.fn() }))
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-const fake = vi.hoisted(() => ({ collection: vi.fn(), message: vi.fn() }))
-vi.mock('../functions/src/firebaseAdmin.js', () => ({ db: { collection: fake.collection } }))
+const fake = vi.hoisted(() => ({ collection: vi.fn(), message: vi.fn(), transaction: vi.fn(), version: vi.fn() }))
+vi.mock('../functions/src/firebaseAdmin.js', () => ({ db: { collection: fake.collection, runTransaction: fake.transaction } }))
+vi.mock('../functions/src/courseVersionService.js',()=>({versionContent:fake.version}))
 vi.mock('../functions/src/ai/anthropicClient.js', () => ({ getAnthropic: () => ({ messages: { create: fake.message } }) }))
 import { queryClassData } from '../functions/src/ai/analyticsQuery.js'
 import { evaluatePrompt, executePrompt } from '../functions/src/ai/promptSimulator.js'
@@ -112,17 +113,23 @@ it('rejects translation markup outside the permitted formatting', async () => {
   await expect(translateBlock('b')).rejects.toThrow('Traducción inválida')
 })
 it('weights mixed answers and rejects out-of-range suggestions before combining', async () => {
-  fake.collection.mockImplementation((name: string) => ({ doc: () => ({ get: async () => ({
-    exists: true, data: () => name === 'respuestas' ? { bloque_id: 'b', respuestas: { q: 0, other: 'Ejemplo' } }
-      : { contenido: { preguntas: [
-        { id: 'q', tipo: 'opcion_multiple', correcta: 0, puntos: 60 },
-        { id: 'other', texto: 'Explica', tipo: 'abierta', puntos: 40 },
-      ] } },
-  }) }) }))
+  fake.collection.mockImplementation(() => ({ doc: () => ({}) }))
+  fake.transaction.mockImplementation(async work=>work({get:async()=>({data:()=>({bloque_id:'b',curso_id:'c',version_hash:'hash',respuestas:{q:0,other:'Ejemplo'}})})}))
+  fake.version.mockResolvedValue({hash:'hash',manifest:{exists:true},content:{bloques:[{id:'b',tipo:'cuestionario',contenido:{preguntas:[
+    {id:'q',tipo:'opcion_multiple',correcta:0,puntos:60},
+    {id:'other',texto:'Explica',tipo:'abierta',puntos:40},
+  ]}}]}})
   for (const score of [50, 110]) fake.message.mockResolvedValueOnce({ content: [{ type: 'tool_use',
     input: { score, feedback: 'Bien', confidence: 'high', reasoning: 'Correcto' } }] })
   expect((await autoGradeRespuesta('r')).score).toBe(80)
   await expect(autoGradeRespuesta('r')).rejects.toThrow('Invalid grading')
+  fake.message.mockClear()
+  fake.version.mockResolvedValue({hash:'different',manifest:{exists:true},content:{bloques:[]}})
+  await expect(autoGradeRespuesta('r')).rejects.toMatchObject({status:409})
+  expect(fake.message).not.toHaveBeenCalled()
+  fake.transaction.mockImplementation(async work=>work({get:async()=>({data:()=>({bloque_id:'b'})})}))
+  await expect(autoGradeRespuesta('r')).rejects.toMatchObject({status:409})
+  expect(fake.message).not.toHaveBeenCalled()
 })
 it('matches course and enrolment in the same group and counts objective quizzes as graded', async () => {
   const rows: Record<string, unknown[]> = {

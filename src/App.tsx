@@ -47,7 +47,7 @@ function RoleRedirect() {
 
 function CursoEditorWrapper() {
     const { id } = useParams<{ id: string }>()
-    return id ? <CursoEditor cursoId={id} /> : <div>Curso no encontrado</div>
+    return id ? <CursoEditor key={id} cursoId={id} /> : <div>Curso no encontrado</div>
 }
 
 function CursoViewerWrapper() {

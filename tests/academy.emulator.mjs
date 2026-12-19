@@ -46,10 +46,11 @@ test('real transactions, approval history, automatic refresh and scoped results'
   await assert.rejects(handleReview(request, who), { status: 409 })
   await db.doc('curso_grupos/' + id).set({ curso_id: id, grupo_id: id })
   await db.doc('grupo_alumnos/' + id).set({ grupo_id: id, alumno_id: 'student' })
-  const entry = { alumno_id: 'student', bloque_id: id, enviado_at: '2026-11-01', calificacion: 72, respuestas: { a: 'privado' } }
+  const versionHash = (await course.get()).get('version_hash')
+  const entry = { alumno_id: 'student', bloque_id: id, curso_id:id, version_hash:versionHash, grupo_id_entrega:id, enviado_at: '2026-11-01', calificacion: 72, respuestas: { a: 'privado' } }
   const submission = db.doc('respuestas/' + id)
   await submission.set(entry)
-  await db.doc('respuestas/' + id + '-outside').set({ ...entry, alumno_id: 'outsider', calificacion: 10 })
+  await db.doc('respuestas/' + id + '-outside').set({ ...entry, alumno_id: 'outsider', version_hash:'unverified', calificacion: 10 })
   await automaticAudits()
   assert.equal((await read()).revision, 1)
   await handleReview({ ...request, revision: 1, brief: { ...brief, modo: 'auto' } }, who)
@@ -81,9 +82,10 @@ test('real transactions, approval history, automatic refresh and scoped results'
   await assert.rejects(handleReview(decision, who), { status: 409 })
   assert.equal((await ref.collection('history').get()).size, 3)
   assert.equal((await ref.collection('decisions').get()).size, 1)
+  // Admin SDK corruption is not permitted through the application; simulate an external breach.
   await block.update({ orden: 2 })
-  await automaticAudits()
-  await block.update({ orden: 3 })
-  await assert.rejects(handleReview({ ...decision, revision: 4 }, who), { status: 409 })
+  await assert.rejects(automaticAudits())
+  assert((await read()).errorAt)
+  await assert.rejects(handleReview({ ...decision, revision: 3 }, who), { status: 409 })
   await db.terminate()
 })

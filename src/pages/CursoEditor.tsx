@@ -1,3 +1,4 @@
+import { CourseVersions } from '../components/CourseVersions'
 import { WorkspaceGuide } from '../components/WorkspaceGuide'
 import { AcademyAudit, Findings, academyPost } from '../components/AcademyAudit'
 import { inspect } from '../../functions/src/audit'
@@ -7,7 +8,7 @@ import { Link } from 'react-router-dom'
 import { useStore } from '../store/useStore'
 import { useAuth } from '../context/AuthContext'
 import {
-    Plus, Eye, EyeOff, Trash2, ArrowRight, FileText, Image,
+    Plus, Eye, Trash2, ArrowRight, FileText, Image,
     ClipboardList, Code2, ChevronUp, ChevronDown, X, Sparkles, Cpu, Play,
     SplitSquareHorizontal, BookMarked, Wand2,
     BookOpen, Columns2, LayoutGrid, Table2, CheckSquare, PenLine, Scale, Map, UserCircle,
@@ -38,7 +39,7 @@ export function CursosMaestro() {
         setPublication('')
         setSaving(true)
         try {
-            if (published) return await updateCurso(id, { publicado: false })
+            if (published) throw Error('Los cursos publicados no pueden retirarse ni modificarse por esta vía.')
             const course = cursos.find(c => c.id === id)!
             const audit = inspect(course.titulo, bloques.filter(b => b.curso_id === id))
             if (audit.blocked) {
@@ -60,7 +61,7 @@ export function CursosMaestro() {
     const misCursos = user?.rol === 'admin'
         ? cursos
         : cursos.filter((c) => c.maestro_id === user?.id || c.publicado)
-    const visible = misCursos.filter(c => (visibility === 'all' || c.publicado === (visibility === 'published')) &&
+    const visible = misCursos.filter(c => !c.version_discarded && (visibility === 'all' || c.publicado === (visibility === 'published')) &&
         (c.titulo + ' ' + c.descripcion).toLowerCase().includes(search.trim().toLowerCase()))
     const handleCreate = async () => {
         if (!newTitle.trim() || !user) return
@@ -96,7 +97,7 @@ export function CursosMaestro() {
             <WorkspaceGuide steps={[
                 ['Crea', 'Empieza con Nuevo curso o pide a la IA una secuencia de actividades.'],
                 ['Edita', 'Abre una tarjeta y elige los bloques que quieras corregir. El auditor te indicará qué falta.'],
-                ['Publica', 'Abre Más acciones para publicar un curso revisado o retirarlo de la lista de alumnos.'],
+                ['Publica', 'Las publicaciones quedan congeladas. Abre el historial para actualizar o restaurar en un borrador independiente.'],
             ]}/>
             {publication && <p role="alert" className="text-red-700">{publication}</p>}
             {/* SP2: AI Course Generator Modal */}
@@ -139,23 +140,22 @@ export function CursosMaestro() {
                     return <article key={curso.id} className="min-w-0 rounded-2xl bg-white p-5 border border-graphite/10 space-y-3 break-words">
                       <div className="flex justify-between gap-2 items-center text-xs">
                         <span className={'rounded-full px-3 py-1 ' + (curso.publicado ? 'bg-mint text-green-900' : 'bg-lavender text-cobalt')}>
-                          {curso.publicado ? 'Publicado' : 'Borrador'}</span>
+                          {curso.publicado ? `Publicado · v${curso.numero_version ?? 'histórica'}` : 'Borrador'}</span>
                         <span>{count} bloque{count !== 1 && 's'}</span>
                       </div>
                       <h2 className="text-xl">{curso.titulo || 'Sin título'}</h2>
                       <p className="text-sm text-graphite/75 line-clamp-2">{curso.descripcion || 'Agrega una descripción en el editor.'}</p>
                       <div className="flex flex-wrap gap-2">
                         <Link to={`/${admin ? 'admin' : 'maestro'}/curso/${curso.id}/editar`} className="inline-flex items-center gap-2 rounded-xl px-4 min-h-11 text-sm bg-cobalt text-white">
-                          Editar curso <ArrowRight size={15}/></Link>
+                          {curso.publicado?'Ver versiones':'Editar curso'} <ArrowRight size={15}/></Link>
                         {!admin && <Link to={`/maestro/curso/${curso.id}/impartir`} className="btn-ghost gap-2"><Play size={15}/>Impartir</Link>}
                       </div>
                       {(admin || curso.maestro_id === user?.id) && <details className="border-t border-graphite/10 pt-2 text-sm">
                         <summary className="text-cobalt cursor-pointer py-2">Más acciones</summary>
                         <div className="flex gap-2 flex-wrap">
-                          <button disabled={saving} onClick={() => toggle(curso.id, curso.publicado)} className="btn-ghost gap-2">
-                            {curso.publicado ? <EyeOff size={16}/> : <Eye size={16}/>}{curso.publicado ? 'Retirar curso' : 'Publicar curso'}
-                          </button>
-                          <button onClick={() => { if (confirm('¿Eliminar el curso «' + curso.titulo + '»?')) deleteCurso(curso.id) }} className="btn-ghost gap-2 text-red-700"><Trash2 size={16}/>Eliminar</button>
+                          {!curso.publicado && !curso.familia_id && <><button disabled={saving} onClick={() => toggle(curso.id, false)} className="btn-ghost gap-2"><Eye size={16}/>Publicar curso</button>
+                          <button onClick={() => { if (confirm('¿Eliminar el curso «' + curso.titulo + '»?')) deleteCurso(curso.id) }} className="btn-ghost gap-2 text-red-700"><Trash2 size={16}/>Eliminar</button></>}
+                          {(curso.publicado || curso.familia_id) && <Link className="btn-secondary" to={`/${admin ? 'admin' : 'maestro'}/curso/${curso.id}/editar`}>Gestionar versiones</Link>}
                         </div>
                       </details>}
                     </article>
@@ -210,7 +210,7 @@ function defaultContent(tipo: BloqueType): Record<string, unknown> {
 
 export function CursoEditor({ cursoId }: { cursoId: string }) {
     const { user } = useAuth()
-    const { cursos, bloques, addBloque, updateBloque, deleteBloque, updateCurso } = useStore()
+    const { cursos, bloques, addBloque, updateBloque, deleteBloque, updateCurso, reorderBloques } = useStore()
     const curso = cursos.find((c) => c.id === cursoId)
     const cursoBloques = bloques.filter((b) => b.curso_id === cursoId).sort((a, b) => a.orden - b.orden)
     const [inserting, setInserting] = useState(false)
@@ -223,6 +223,12 @@ export function CursoEditor({ cursoId }: { cursoId: string }) {
     const [showSimGen, setShowSimGen] = useState(false)
 
     if (!curso) return <div className="text-graphite/40 font-mono text-sm">Curso no encontrado</div>
+    if (curso.publicado || curso.version_discarded || (user?.rol !== 'admin' && user?.id !== curso.maestro_id)) return <div className="max-w-4xl mx-auto min-w-0 space-y-4 break-words">
+      <h1 className="text-2xl">{curso.titulo}</h1><p>{curso.descripcion}</p>
+      {(user?.rol==='admin'||user?.id===curso.maestro_id) && <CourseVersions key={curso.id} course={curso} courses={cursos} admin={user?.rol==='admin'}/>}
+      <details className="rounded-2xl bg-white p-4 min-w-0 max-w-full overflow-hidden"><summary>Contenido congelado ({cursoBloques.length} bloques)</summary>{cursoBloques.map(b=><details key={b.id} className="mt-2"><summary>{b.orden}. {b.tipo}</summary><div className="p-3 min-w-0 max-w-full overflow-x-auto break-words"><BlockPreview bloque={b}/></div></details>)}</details>
+      {user?.rol==='admin' && !curso.version_discarded && <AcademyAudit key={curso.id} curso={curso} blocks={cursoBloques} admin={user.id}/>}
+    </div>
 
     const handleAddBlock = async (tipo: BloqueType, contenido = defaultContent(tipo)) => {
         if (inserting) return
@@ -249,8 +255,8 @@ export function CursoEditor({ cursoId }: { cursoId: string }) {
     const moveBlock = (index: number, direction: -1 | 1) => {
         const other = index + direction
         if (other < 0 || other >= cursoBloques.length) return
-        const a = cursoBloques[index]; const b = cursoBloques[other]
-        updateBloque(a.id, { orden: b.orden }); updateBloque(b.id, { orden: a.orden })
+        const ids = cursoBloques.map(b=>b.id); [ids[index],ids[other]]=[ids[other],ids[index]]
+        void reorderBloques(cursoId,ids).catch(()=>setInsertError(true))
     }
 
     return (
@@ -280,6 +286,7 @@ export function CursoEditor({ cursoId }: { cursoId: string }) {
                 </details>
             </div>
 
+            {(user?.rol==='admin'||user?.id===curso.maestro_id) && <CourseVersions key={curso.id} course={curso} courses={cursos} admin={user?.rol==='admin'}/>}
             <Findings title={curso.titulo} blocks={cursoBloques} edit={id => {
                 setEditingBlock(id)
                 requestAnimationFrame(() => document.getElementById('edit-' + id)?.scrollIntoView({ block: 'start' }))

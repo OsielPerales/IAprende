@@ -30,15 +30,22 @@ service cloud.firestore {
       );
       allow delete: if false;
     }
-    // Teachers manage the single institution; organization/tenant isolation is not implemented.
+    // Published records stay immutable, including legacy records already published.
+    // All version state is written only by the authenticated server.
+    function ownsCourse(data) { return isAdmin() || (isMaestroOrAdmin() && data.maestro_id == request.auth.uid); }
+    function editable(data) { return ownsCourse(data) && data.publicado == false && data.get('version_discarded',false) == false; }
+    function reservedVersionFields() { return ['familia_id','base_version','origen_version','numero_version','version_hash','version_discarded']; }
     match /cursos/{id} {
       allow read: if isAuth();
-      allow create: if isMaestroOrAdmin() && request.resource.data.publicado == false;
-      allow update: if isMaestroOrAdmin() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['maestro_id'])
-        && (request.resource.data.publicado == false
-        || request.resource.data.publicado == resource.data.publicado);
-      allow delete: if isMaestroOrAdmin();
+      allow create: if ownsCourse(request.resource.data) && request.resource.data.publicado == false
+        && !request.resource.data.keys().hasAny(reservedVersionFields());
+      allow update: if editable(resource.data) && request.resource.data.publicado == false
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(reservedVersionFields().concat(['maestro_id']));
+      allow delete: if editable(resource.data) && !('familia_id' in resource.data);
     }
+    match /academy_course_families/{id} { allow read, write: if false; }
+    match /academy_course_versions/{id} { allow read, write: if false; }
+    match /academy_version_events/{id} { allow read: if isAdmin(); allow write: if false; }
     match /academy_knowledge/{id} {
       function nonempty(value, limit) {
         return value is string && value.size() <= limit && value.matches('(?s).*[^[:space:]].*');
@@ -63,7 +70,17 @@ service cloud.firestore {
     match /academy_reviews/{path=**} { allow read: if isAdmin(); allow write: if false; }
     match /academy_projects/{id} { allow read: if isAdmin(); allow write: if false; }
     match /academy_publications/{id} { allow read: if isAdmin(); allow write: if false; }
-    match /bloques/{id} { allow read: if isAuth(); allow write: if isMaestroOrAdmin(); }
+    function editableCourse(id) {
+      return id is string && (!exists(/databases/$(database)/documents/cursos/$(id)) || editable(get(/databases/$(database)/documents/cursos/$(id)).data))
+        && editable(getAfter(/databases/$(database)/documents/cursos/$(id)).data);
+    }
+    match /bloques/{id} {
+      allow read: if isAuth();
+      allow create: if editableCourse(request.resource.data.curso_id) && !('origen_bloque' in request.resource.data);
+      allow update: if exists(/databases/$(database)/documents/cursos/$(resource.data.curso_id)) && editableCourse(resource.data.curso_id) && request.resource.data.curso_id == resource.data.curso_id
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['origen_bloque']);
+      allow delete: if exists(/databases/$(database)/documents/cursos/$(resource.data.curso_id)) && editableCourse(resource.data.curso_id);
+    }
     function managesGroup(groupId) {
       return isAdmin() || (isMaestroOrAdmin() && groupId is string
         && get(/databases/$(database)/documents/grupos/$(groupId)).data.maestro_id == request.auth.uid);
@@ -85,7 +102,10 @@ service cloud.firestore {
     match /curso_grupos/{id} {
       allow read: if isAuth();
       allow create: if managesGroup(request.resource.data.grupo_id)
-        && id == request.resource.data.curso_id + '_' + request.resource.data.grupo_id;
+        && id == request.resource.data.curso_id + '_' + request.resource.data.grupo_id
+        && (!exists(/databases/$(database)/documents/cursos/$(request.resource.data.curso_id)) ||
+          !('familia_id' in get(/databases/$(database)/documents/cursos/$(request.resource.data.curso_id)).data) ||
+          get(/databases/$(database)/documents/cursos/$(request.resource.data.curso_id)).data.publicado == true);
       allow update: if managesGroup(resource.data.grupo_id)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fecha_asignacion']);
       allow delete: if managesGroup(resource.data.grupo_id);
@@ -97,12 +117,28 @@ service cloud.firestore {
       return managesGroup(groupId) && membership.grupo_id == groupId && membership.alumno_id == pupil
         && assignment.grupo_id == groupId && assignment.curso_id == course;
     }
+    function validSubmission(d, id) {
+      let block = get(/databases/$(database)/documents/bloques/$(d.bloque_id)).data;
+      let course = get(/databases/$(database)/documents/cursos/$(block.curso_id)).data;
+      return block.tipo == 'cuestionario' && course.publicado == true &&
+        (('version_hash' in course) ? (
+          d.curso_id == block.curso_id && d.version_hash == course.version_hash && d.grupo_id_entrega is string
+          && id == '["' + request.auth.uid + '","' + d.bloque_id + '"]'
+          && exists(/databases/$(database)/documents/grupo_alumnos/$(d.grupo_id_entrega + '_' + request.auth.uid))
+          && get(/databases/$(database)/documents/grupo_alumnos/$(d.grupo_id_entrega + '_' + request.auth.uid)).data.alumno_id == request.auth.uid
+          && get(/databases/$(database)/documents/grupo_alumnos/$(d.grupo_id_entrega + '_' + request.auth.uid)).data.grupo_id == d.grupo_id_entrega
+          && exists(/databases/$(database)/documents/curso_grupos/$(block.curso_id + '_' + d.grupo_id_entrega))
+          && get(/databases/$(database)/documents/curso_grupos/$(block.curso_id + '_' + d.grupo_id_entrega)).data.curso_id == block.curso_id
+          && get(/databases/$(database)/documents/curso_grupos/$(block.curso_id + '_' + d.grupo_id_entrega)).data.grupo_id == d.grupo_id_entrega
+        ) : !d.keys().hasAny(['curso_id','version_hash','grupo_id_entrega']));
+    }
     match /respuestas/{id} {
       allow read: if isAuth() && (resource.data.alumno_id == request.auth.uid || isMaestroOrAdmin());
       allow create: if isAuth() && request.resource.data.alumno_id == request.auth.uid
-        && request.resource.data.keys().hasOnly(['bloque_id', 'alumno_id', 'respuestas', 'calificacion', 'enviado_at'])
+        && request.resource.data.keys().hasOnly(['bloque_id', 'alumno_id', 'respuestas', 'calificacion', 'enviado_at','curso_id','version_hash','grupo_id_entrega'])
         && request.resource.data.bloque_id is string && request.resource.data.respuestas is map
-        && request.resource.data.enviado_at is string && request.resource.data.calificacion == null;
+        && request.resource.data.enviado_at is string && request.resource.data.calificacion == null
+        && validSubmission(request.resource.data,id);
       allow update: if isMaestroOrAdmin()
         && (isAdmin() || (request.resource.data.grupo_revision is string
           && canReview(request.resource.data.grupo_revision, resource.data.alumno_id, resource.data.bloque_id)))

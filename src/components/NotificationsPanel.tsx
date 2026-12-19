@@ -5,6 +5,7 @@
  * Slide-in panel con el digest diario generado por la IA.
  */
 import { useState, useRef, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { Bell, X, CheckCheck } from 'lucide-react'
 import type { Notificacion } from '../types'
 
@@ -37,7 +38,7 @@ export function NotificationsPanel({ notificaciones, onMarkRead, onMarkAllRead }
       <button
         onClick={() => setOpen(o => !o)}
         className="relative p-2 rounded-lg hover:bg-graphite/5 transition-colors"
-        aria-label="Notificaciones"
+        aria-label="Notificaciones" aria-expanded={open}
       >
         <Bell className="w-5 h-5 text-graphite/60" />
         {unread > 0 && (
@@ -49,7 +50,7 @@ export function NotificationsPanel({ notificaciones, onMarkRead, onMarkAllRead }
 
       {/* Panel */}
       {open && (
-        <div className="absolute right-0 top-11 z-50 w-80 bg-white rounded-2xl shadow-2xl border border-graphite/8 overflow-hidden">
+        <div className="fixed inset-x-3 top-14 z-50 sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-80 bg-white rounded-2xl shadow-2xl border border-graphite/8 overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-graphite/5">
             <h3 className="font-medium text-graphite text-sm">Notificaciones</h3>
@@ -64,7 +65,7 @@ export function NotificationsPanel({ notificaciones, onMarkRead, onMarkAllRead }
                   Todas leídas
                 </button>
               )}
-              <button onClick={() => setOpen(false)} className="p-1 hover:bg-graphite/5 rounded-lg">
+              <button aria-label="Cerrar notificaciones" onClick={() => setOpen(false)} className="p-1 hover:bg-graphite/5 rounded-lg">
                 <X className="w-4 h-4 text-graphite/40" />
               </button>
             </div>
@@ -91,6 +92,7 @@ export function NotificationsPanel({ notificaciones, onMarkRead, onMarkAllRead }
                     <div className={!notif.leida ? '' : 'ml-3.5'}>
                       <p className="text-xs font-medium text-graphite mb-0.5">{notif.titulo}</p>
                       <p className="text-xs text-graphite/60 leading-relaxed">{notif.cuerpo}</p>
+                      {notif.tipo==='curso_actualizado' && notif.cursoId && <Link className="text-xs text-cobalt underline" to={'/app/curso/'+notif.cursoId} onClick={()=>setOpen(false)}>Abrir nueva versión</Link>}
                       <p className="text-[10px] text-graphite/25 font-mono mt-1">
                         {new Date(notif.created_at).toLocaleDateString('es-MX', {
                           weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'

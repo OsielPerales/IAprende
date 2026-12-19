@@ -75,6 +75,7 @@ export function CursosAlumno() {
                                 </div>
                                 <div className="p-5">
                                     <h3 className="font-medium text-graphite group-hover:text-orange transition-colors">{curso.titulo}</h3>
+                                    {curso.numero_version && <p className="text-xs text-cobalt">Versión {curso.numero_version}{misCursos.some(c=>c.familia_id===curso.familia_id && (c.numero_version ?? 0)>curso.numero_version!)?' · histórica':' · disponible'}</p>}
                                     <p className="text-sm text-graphite/50 mt-1 line-clamp-2">{curso.descripcion}</p>
                                     <div className="flex items-center justify-between mt-4">
                                         <span className="text-xs text-graphite/30 font-mono">{bloqueCount} bloques</span>
@@ -94,7 +95,7 @@ export function CursosAlumno() {
 
 // ── Student Course Viewer (sequential) ──
 export function CursoViewer({ cursoId }: { cursoId: string }) {
-    const { cursos, bloques, respuestas, submitRespuesta, loadProgresoAlumno, upsertProgresoAlumno } = useStore()
+    const { cursos, bloques, respuestas, submitRespuesta, loadProgresoAlumno, upsertProgresoAlumno, grupoAlumnos, cursoGrupos } = useStore()
     const { user } = useAuth()
     const [saving, setSaving] = useState(false)
     const [warning, setWarning] = useState('')
@@ -166,7 +167,7 @@ export function CursoViewer({ cursoId }: { cursoId: string }) {
 
     const curso = cursos.find((c) => c.id === cursoId)
 
-    if (!curso) return <div className="text-graphite/40 font-mono text-sm">Curso no encontrado</div>
+    if (!curso || !curso.publicado || !user || !cursoGrupos.some(cg=>cg.curso_id===cursoId && grupoAlumnos.some(ga=>ga.grupo_id===cg.grupo_id && ga.alumno_id===user.id))) return <div className="text-graphite/60 text-sm">Curso no disponible para tu inscripción.</div>
 
     if (progressError) return <div role="alert">No se pudo cargar tu avance. <button className="btn-secondary" onClick={() => window.location.reload()}>Reintentar</button></div>
     if (!restored && cursoBloques.length > 0) return <p role="status">Recuperando tu avance…</p>
@@ -211,7 +212,7 @@ export function CursoViewer({ cursoId }: { cursoId: string }) {
             {/* Progress bar */}
             <div className="bg-white rounded-2xl shadow-soft border border-graphite/5 p-4">
                 <div className="flex items-center justify-between mb-2">
-                    <h1 className="font-serif text-base md:text-xl text-graphite flex-1 pr-2 truncate">{curso.titulo}</h1>
+                    <h1 className="font-serif text-base md:text-xl text-graphite flex-1 pr-2 truncate">{curso.titulo}{curso.numero_version ? ` · v${curso.numero_version}` : ''}</h1>
                     <div className="flex items-center gap-2 flex-shrink-0">
                         <div className="flex items-center gap-1 bg-cream rounded-xl p-1 border border-graphite/8">
                             <Type className="w-3.5 h-3.5 text-graphite/30 ml-1" />

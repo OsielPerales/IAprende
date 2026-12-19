@@ -8,6 +8,7 @@ import { onSchedule } from 'firebase-functions/v2/scheduler'
 import { handleAiProxy } from './proxy/aiProxy.js'
 import { autoGradeRespuesta } from './ai/autoGrade.js'
 import { automaticAudits, handleReview, publishCourse, prepareDraft } from './auditService.js'
+import { handleVersions } from './courseVersionService.js'
 import { composeCourse, generateCourseFromTopic } from './ai/courseGenerator.js'
 import { queryClassData } from './ai/analyticsQuery.js'
 import { detectKnowledgeGaps } from './ai/knowledgeGaps.js'
@@ -105,7 +106,8 @@ export const mcpServer = onRequest({ ...options, timeoutSeconds: 540, memory: '5
 const reviewOptions = { timeoutSeconds: 120, maxInstances: 4, memory: '512MiB' as const }
 export const academyReviewFn = onRequest(reviewOptions, protectedPost(async (body, who) => handleReview(body, who)))
 export const publishCourseFn = onRequest(reviewOptions, protectedPost(async (body, who) =>
-  publishCourse(documentId(body, 'cursoId'), who)))
+  publishCourse(documentId(body, 'cursoId'), who, body)))
+export const academyVersionsFn = onRequest(reviewOptions, protectedPost(async (body,who) => handleVersions(body,who)))
 export const dailyAcademyReviewFn = onSchedule({
   schedule: '0 6 * * *', timeZone: 'America/Matamoros', timeoutSeconds: 540, maxInstances: 1, memory: '512MiB',
 }, automaticAudits)

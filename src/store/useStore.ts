@@ -261,7 +261,14 @@ export const useStore = create<StoreState>((set, get) => ({
 
     // ── Respuestas ──
     submitRespuesta: async (r) => {
-        await setDoc(doc(db, 'respuestas', JSON.stringify([r.alumno_id, r.bloque_id])), { ...r, enviado_at: new Date().toISOString() })
+        const s = get()
+        const block = s.bloques.find(b=>b.id===r.bloque_id)
+        const course = s.cursos.find(c=>c.id===block?.curso_id)
+        if (!course?.publicado) throw Error('El curso no está publicado.')
+        const group = s.cursoGrupos.find(cg=>cg.curso_id===course.id && s.grupoAlumnos.some(ga=>ga.grupo_id===cg.grupo_id && ga.alumno_id===r.alumno_id))
+        if (course.version_hash && !group) throw Error('No hay una inscripción válida en esta versión.')
+        const trace = course.version_hash ? { curso_id:course.id, version_hash:course.version_hash, grupo_id_entrega:group!.grupo_id } : {}
+        await setDoc(doc(db, 'respuestas', JSON.stringify([r.alumno_id, r.bloque_id])), { ...r, ...trace, enviado_at: new Date().toISOString() })
     },
     updateRespuesta: async (id, data) => {
         await updateDoc(doc(db, 'respuestas', id), data)
